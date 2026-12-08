@@ -142,24 +142,24 @@ export interface PharmacyInvoice {
   timestamp: string;
 }
 
-// Initial Beds for Hospital Operations
+// Initial Beds for Hospital Operations (Linked to Canonical Patients in patientsDatabase.ts)
 export const INITIAL_BEDS: HospitalBed[] = [
-  { id: 'b-icu-1', wardName: 'ICU', bedNumber: 'ICU-01', status: 'occupied', patientMrin: 'HS-2026-00421', patientName: 'Mohammad Rafiqul Islam', diagnosis: 'Acute Heart Failure & HTN', assignedNurse: 'Sr. Fahmida', oxygenSupported: true, oxygenMode: 'BiPAP', admittedAt: 'Today 08:30 AM' },
+  { id: 'b-icu-1', wardName: 'ICU', bedNumber: 'ICU-01', status: 'occupied', patientMrin: 'MRIN-89210', patientName: 'Arthur Pendelton', diagnosis: 'Uncontrolled T2DM, Stage 1 HTN & Mixed Dyslipidemia', assignedNurse: 'Sr. Fahmida', oxygenSupported: true, oxygenMode: 'Room Air', admittedAt: 'Today 08:30 AM' },
   { id: 'b-icu-2', wardName: 'ICU', bedNumber: 'ICU-02', status: 'available', oxygenSupported: true },
-  { id: 'b-icu-3', wardName: 'ICU', bedNumber: 'ICU-03', status: 'occupied', patientMrin: 'HS-2026-00892', patientName: 'Nasreen Begum', diagnosis: 'Complicated Migraine / Status Epilepticus', assignedNurse: 'Sr. Fahmida', oxygenSupported: true, oxygenMode: 'Room Air', admittedAt: 'Today 09:15 AM' },
-  { id: 'b-ccu-1', wardName: 'CCU', bedNumber: 'CCU-01', status: 'occupied', patientMrin: 'HS-2026-00318', patientName: 'Abdur Rahman', diagnosis: 'Acute Myocardial Infarction (STEMI)', assignedNurse: 'Sr. Ananya', oxygenSupported: true, oxygenMode: 'High-flow Nasal', admittedAt: 'Today 11:20 AM' },
+  { id: 'b-icu-3', wardName: 'ICU', bedNumber: 'ICU-03', status: 'occupied', patientMrin: 'MRIN-50106', patientName: 'Taslima Akter', diagnosis: 'Decompensated Chronic Hepatitis B Cirrhosis with Ascites', assignedNurse: 'Sr. Fahmida', oxygenSupported: true, oxygenMode: 'Room Air', admittedAt: 'Today 09:15 AM' },
+  { id: 'b-ccu-1', wardName: 'CCU', bedNumber: 'CCU-01', status: 'occupied', patientMrin: 'MRIN-50101', patientName: 'Rafiqul Islam', diagnosis: 'Acute Dengue Fever with Warning Signs (Thrombocytopenia)', assignedNurse: 'Sr. Ananya', oxygenSupported: true, oxygenMode: 'High-flow Nasal', admittedAt: 'Today 11:20 AM' },
   { id: 'b-ccu-2', wardName: 'CCU', bedNumber: 'CCU-02', status: 'available', oxygenSupported: true },
   { id: 'b-hdu-1', wardName: 'HDU', bedNumber: 'HDU-01', status: 'available', oxygenSupported: true },
-  { id: 'b-hdu-2', wardName: 'HDU', bedNumber: 'HDU-02', status: 'occupied', patientMrin: 'HS-2026-00714', patientName: 'Tamanna Akhter', diagnosis: 'Severe Dengue Shock Syndrome', assignedNurse: 'Sr. Bristy', oxygenSupported: true, oxygenMode: 'Room Air', admittedAt: 'Yesterday' },
-  { id: 'b-genm-1', wardName: 'General Ward (Male)', bedNumber: 'GWM-101', status: 'occupied', patientMrin: 'HS-2026-00955', patientName: 'Kazi Farhan', diagnosis: 'Type 2 Diabetes Mellitus with Nephropathy', assignedNurse: 'Staff Kamal', oxygenSupported: false },
+  { id: 'b-hdu-2', wardName: 'HDU', bedNumber: 'HDU-02', status: 'occupied', patientMrin: 'MRIN-50102', patientName: 'Farhana Begum', diagnosis: 'Acute Exacerbation of COPD with Hypercapnic Hypoxemia', assignedNurse: 'Sr. Bristy', oxygenSupported: true, oxygenMode: 'BiPAP', admittedAt: 'Yesterday' },
+  { id: 'b-genm-1', wardName: 'General Ward (Male)', bedNumber: 'GWM-101', status: 'occupied', patientMrin: 'MRIN-50103', patientName: 'Mahmudul Hasan', diagnosis: 'Chronic Kidney Disease Stage 4 with Hyperkalemia', assignedNurse: 'Staff Kamal', oxygenSupported: false },
   { id: 'b-genm-2', wardName: 'General Ward (Male)', bedNumber: 'GWM-102', status: 'available', oxygenSupported: false },
   { id: 'b-genm-3', wardName: 'General Ward (Male)', bedNumber: 'GWM-103', status: 'available', oxygenSupported: false },
-  { id: 'b-genf-1', wardName: 'General Ward (Female)', bedNumber: 'GWF-201', status: 'occupied', patientMrin: 'HS-2026-00109', patientName: 'Rehana Parvin', diagnosis: 'Post-Cholecystectomy Recovery', assignedNurse: 'Staff Shathi', oxygenSupported: false },
+  { id: 'b-genf-1', wardName: 'General Ward (Female)', bedNumber: 'GWF-201', status: 'occupied', patientMrin: 'MRIN-50107', patientName: 'Sadia Afrin', diagnosis: 'Gestational Diabetes Mellitus & Preeclampsia Watch (30w)', assignedNurse: 'Staff Shathi', oxygenSupported: false },
   { id: 'b-genf-2', wardName: 'General Ward (Female)', bedNumber: 'GWF-202', status: 'available', oxygenSupported: false },
-  { id: 'b-post-1', wardName: 'Post-Op', bedNumber: 'POP-01', status: 'occupied', patientMrin: 'HS-2026-00563', patientName: 'Zubair Hossain', diagnosis: 'Coronary Artery Bypass Post-Op', assignedNurse: 'Sr. Tanya', oxygenSupported: true, oxygenMode: 'High-flow Nasal', admittedAt: 'Today 07:00 AM' }
+  { id: 'b-post-1', wardName: 'Post-Op', bedNumber: 'POP-01', status: 'occupied', patientMrin: 'MRIN-50109', patientName: 'Abul Kalam Azad', diagnosis: 'Benign Prostatic Hyperplasia (BPH) & Acute UTI Recovery', assignedNurse: 'Sr. Tanya', oxygenSupported: true, oxygenMode: 'Room Air', admittedAt: 'Today 07:00 AM' }
 ];
 
-// Initial Active Lab Orders
+// Initial Active Lab Orders (Linked across Doctors, Patients & LIS Worklist)
 export const INITIAL_LAB_ORDERS: LabOrderItem[] = [
   {
     orderId: 'ORD-2026-8801',
@@ -167,9 +167,9 @@ export const INITIAL_LAB_ORDERS: LabOrderItem[] = [
     testCode: 'LAB-BIO-HBA1C',
     testName: 'HbA1c (Glycated Hemoglobin) by HPLC',
     department: 'Biochemistry',
-    patientMrin: 'HS-2026-00421',
-    patientName: 'Mohammad Rafiqul Islam',
-    doctorName: 'Dr. Marcus Vance (Cardiologist)',
+    patientMrin: 'MRIN-89210',
+    patientName: 'Arthur Pendelton',
+    doctorName: 'Dr. Marcus Vance, MD, FACP',
     priority: 'urgent',
     orderedAt: '10:15 AM',
     status: 'verified',
@@ -184,158 +184,157 @@ export const INITIAL_LAB_ORDERS: LabOrderItem[] = [
     orderId: 'ORD-2026-8802',
     testId: 'test-bio-004',
     testCode: 'LAB-BIO-LYTES',
-    testName: 'Serum Electrolytes (Na+, K+, Cl-, HCO3-)',
+    testName: 'Serum Electrolytes & Renal Profile (K+, eGFR)',
     department: 'Biochemistry',
-    patientMrin: 'HS-2026-00421',
-    patientName: 'Mohammad Rafiqul Islam',
-    doctorName: 'Dr. Marcus Vance (Cardiologist)',
+    patientMrin: 'MRIN-50103',
+    patientName: 'Mahmudul Hasan',
+    doctorName: 'Dr. Nusrat Jahan (Nephrologist)',
     priority: 'stat',
     orderedAt: '10:16 AM',
     status: 'verified',
     priceBDT: 750,
+    isCriticalPanic: true,
+    criticalAlertMessage: 'CRITICAL VALUE: Serum Potassium (K+) is 5.8 mmol/L with eGFR 24 mL/min (CKD Stage 4 Hyperkalemia).',
     results: [
-      { parameter: 'Serum Potassium (K+)', value: '5.4', unit: 'mmol/L', normalRange: '3.5 - 5.1', isFlagged: true },
-      { parameter: 'Serum Sodium (Na+)', value: '139', unit: 'mmol/L', normalRange: '136 - 145', isFlagged: false }
+      { parameter: 'Serum Potassium (K+)', value: '5.8', unit: 'mmol/L', normalRange: '3.5 - 5.1', isFlagged: true },
+      { parameter: 'Serum Creatinine', value: '2.9', unit: 'mg/dL', normalRange: '0.6 - 1.3', isFlagged: true }
     ],
     verifiedAt: '11:05 AM'
   },
   {
     orderId: 'ORD-2026-8803',
-    testId: 'test-card-003',
-    testCode: 'CARD-LAB-TROP',
-    testName: 'High-Sensitivity Troponin-I (hs-cTnI)',
-    department: 'Biochemistry',
-    patientMrin: 'HS-2026-00318',
-    patientName: 'Abdur Rahman',
-    doctorName: 'Dr. Marcus Vance (Cardiologist)',
+    testId: 'test-hem-001',
+    testCode: 'HEM-LAB-CBC',
+    testName: 'Complete Blood Count (CBC) & Platelet Trend',
+    department: 'Hematology',
+    patientMrin: 'MRIN-50101',
+    patientName: 'Rafiqul Islam',
+    doctorName: 'Dr. Kazi Anisul Haque (Internal Medicine)',
     priority: 'stat',
     orderedAt: '11:30 AM',
-    status: 'verified',
-    priceBDT: 1400,
-    isCriticalPanic: true,
-    criticalAlertMessage: 'CRITICAL VALUE: hs-cTnI is 0.082 ng/mL (Threshold: > 0.04 ng/mL - Acute Myocardial Infarction Flag)',
-    results: [
-      { parameter: 'hs-cTnI Quantitative', value: '0.082', unit: 'ng/mL', normalRange: '< 0.04', isFlagged: true }
-    ],
-    verifiedAt: '12:02 PM'
+    status: 'processing',
+    priceBDT: 650,
+    homeCollection: true,
+    collectionAddress: 'House 24, Road 7, Dhanmondi, Dhaka',
+    scheduledSlot: 'Today 11:00 AM'
   },
   {
     orderId: 'ORD-2026-8804',
     testId: 'test-rad-001',
-    testCode: 'RAD-XRAY-CHEST',
-    testName: 'Digital Chest X-Ray (PA View)',
+    testCode: 'RAD-ABG-CHEST',
+    testName: 'Arterial Blood Gas (ABG) & Chest X-Ray',
     department: 'Radiology',
-    patientMrin: 'HS-2026-00892',
-    patientName: 'Nasreen Begum',
-    doctorName: 'Dr. Elena Rostova (Neurologist)',
-    priority: 'routine',
+    patientMrin: 'MRIN-50102',
+    patientName: 'Farhana Begum',
+    doctorName: 'Dr. Zillur Rahman (Pulmonologist)',
+    priority: 'urgent',
     orderedAt: '11:45 AM',
-    status: 'processing',
-    priceBDT: 600
+    status: 'ordered',
+    priceBDT: 1200
   }
 ];
 
-// Initial Triage Queue
+// Initial Triage Queue (Connected to Canonical Patients & Doctors)
 export const INITIAL_TRIAGE_DOSSIERS: TriageDossier[] = [
   {
     id: 'tr-001',
-    patientMrin: 'HS-2026-00421',
-    patientName: 'Mohammad Rafiqul Islam',
-    age: 58,
+    patientMrin: 'MRIN-89210',
+    patientName: 'Arthur Pendelton',
+    age: 62,
     gender: 'Male',
     tokenNumber: 'TK-101',
-    chiefComplaints: 'Persistent morning dizziness, unsteadiness when standing, mild chest heaviness on stairs.',
-    symptoms: ['Morning Dizziness', 'Exertional Chest Tightness', 'Frequent Thirst (Polydipsia)'],
+    chiefComplaints: 'Elevated morning BP 138/86 mmHg, post-meal fatigue, and lipid follow-up.',
+    symptoms: ['Hypertension Follow-up', 'Post-prandial Fatigue', 'Mixed Dyslipidemia'],
     vitals: {
-      bloodPressureSys: 142,
-      bloodPressureDia: 92,
-      pulseRate: 84,
-      respiratoryRate: 18,
+      bloodPressureSys: 138,
+      bloodPressureDia: 86,
+      pulseRate: 78,
+      respiratoryRate: 16,
       temperatureF: 98.4,
       spo2: 98,
-      weightKg: 78,
-      heightCm: 172,
-      bmi: 26.4,
+      weightKg: 82,
+      heightCm: 175,
+      bmi: 26.8,
       recordedAt: '09:45 AM'
     },
     aiRecommendedSpecialty: 'Cardiology',
-    aiSpecialistReason: 'Hypertensive reading (142/92) with exertional chest heaviness indicates cardiovascular evaluation.',
-    assignedDoctorName: 'Dr. Marcus Vance (Cardiologist)',
+    aiSpecialistReason: 'Uncontrolled Type 2 Diabetes with Stage 1 HTN & Dyslipidemia requires cardiology review.',
+    assignedDoctorName: 'Dr. Marcus Vance, MD, FACP',
     intakeTimestamp: '09:45 AM',
     status: 'with_doctor'
   },
   {
     id: 'tr-002',
-    patientMrin: 'HS-2026-00892',
-    patientName: 'Nasreen Begum',
-    age: 46,
-    gender: 'Female',
+    patientMrin: 'MRIN-50101',
+    patientName: 'Rafiqul Islam',
+    age: 34,
+    gender: 'Male',
     tokenNumber: 'TK-102',
-    chiefComplaints: 'Severe throbbing right temporal headache lasting 48 hours, accompanied by photophobia and nausea.',
-    symptoms: ['Unilateral Throbbing Headache', 'Visual Aura / Sensitivity to Light', 'Nausea'],
+    chiefComplaints: 'High-grade fever for 4 days, retro-orbital pain, nausea, and dropping platelets (88,000/uL).',
+    symptoms: ['Persistent Fever', 'Thrombocytopenia Warning', 'Mild Petechiae'],
     vitals: {
-      bloodPressureSys: 124,
-      bloodPressureDia: 80,
-      pulseRate: 76,
-      respiratoryRate: 16,
-      temperatureF: 98.6,
-      spo2: 99,
-      weightKg: 62,
-      heightCm: 158,
-      bmi: 24.8,
+      bloodPressureSys: 108,
+      bloodPressureDia: 70,
+      pulseRate: 96,
+      respiratoryRate: 20,
+      temperatureF: 101.4,
+      spo2: 97,
+      weightKg: 71,
+      heightCm: 170,
+      bmi: 24.6,
       recordedAt: '10:05 AM'
     },
-    aiRecommendedSpecialty: 'Neurology',
-    aiSpecialistReason: 'Classic presentation of acute migraine with aura; neurology review recommended.',
-    assignedDoctorName: 'Dr. Elena Rostova (Neurologist)',
+    aiRecommendedSpecialty: 'Internal Medicine',
+    aiSpecialistReason: 'Acute Dengue Fever with warning signs; monitor hematocrit and daily platelet trend.',
+    assignedDoctorName: 'Dr. Kazi Anisul Haque (Internal Medicine)',
     intakeTimestamp: '10:05 AM',
     status: 'with_doctor'
   },
   {
     id: 'tr-003',
-    patientMrin: 'HS-2026-00318',
-    patientName: 'Abdur Rahman',
-    age: 63,
-    gender: 'Male',
+    patientMrin: 'MRIN-50102',
+    patientName: 'Farhana Begum',
+    age: 56,
+    gender: 'Female',
     tokenNumber: 'TK-103',
-    chiefComplaints: 'Sudden onset retrosternal crushing chest pain radiating to left shoulder, diaphoresis.',
-    symptoms: ['Crushing Chest Pain', 'Profuse Sweating', 'Shortness of Breath'],
+    chiefComplaints: 'Worsening productive cough, expiratory wheezing, and dyspnea on minimal exertion.',
+    symptoms: ['Acute COPD Exacerbation', 'Wheezing', 'Hypoxemia Watch'],
     vitals: {
-      bloodPressureSys: 158,
-      bloodPressureDia: 98,
-      pulseRate: 104,
+      bloodPressureSys: 132,
+      bloodPressureDia: 84,
+      pulseRate: 98,
       respiratoryRate: 24,
-      temperatureF: 98.2,
-      spo2: 94,
-      weightKg: 82,
-      heightCm: 168,
-      bmi: 29.0,
+      temperatureF: 99.1,
+      spo2: 91,
+      weightKg: 60,
+      heightCm: 156,
+      bmi: 24.7,
       recordedAt: '11:15 AM'
     },
-    aiRecommendedSpecialty: 'Cardiology',
-    aiSpecialistReason: 'CRITICAL: High suspicion of Acute Coronary Syndrome (ACS); STAT ECG and Troponin required.',
-    assignedDoctorName: 'Dr. Marcus Vance (Cardiologist)',
+    aiRecommendedSpecialty: 'Pulmonology & Respiratory Medicine',
+    aiSpecialistReason: 'URGENT: COPD exacerbation with SpO2 91%; nebulization and ABG review advised.',
+    assignedDoctorName: 'Dr. Zillur Rahman (Pulmonologist)',
     intakeTimestamp: '11:15 AM',
-    status: 'with_doctor'
+    status: 'triage_completed'
   }
 ];
 
 export const INITIAL_NOTIFICATIONS: HospitalNotification[] = [
   {
     id: 'notif-1',
-    title: 'CRITICAL LAB ALERT: Abdur Rahman (HS-2026-00318)',
-    message: 'hs-Troponin I reported at 0.082 ng/mL (CRITICAL HIGH). Immediate cardiologist review required.',
+    title: 'CRITICAL LAB ALERT: Mahmudul Hasan (MRIN-50103)',
+    message: 'Serum Potassium (K+) reported at 5.8 mmol/L with CKD Stage 4. Immediate nephrology review required.',
     type: 'lab_panic',
-    timestamp: '12:02 PM',
+    timestamp: '11:05 AM',
     read: false,
     targetRole: 'doctor'
   },
   {
     id: 'notif-2',
-    title: 'New Triage Handover Ready',
-    message: 'Patient Mohammad Rafiqul Islam (TK-101) vitals and anamnesis dispatched to Dr. Marcus chamber.',
+    title: 'New Triage Handover Ready: Rafiqul Islam',
+    message: 'Patient Rafiqul Islam (MRIN-50101, TK-102) Dengue warning vitals dispatched to Internal Medicine.',
     type: 'triage',
-    timestamp: '09:46 AM',
+    timestamp: '10:06 AM',
     read: true,
     targetRole: 'doctor'
   },
@@ -351,10 +350,10 @@ export const INITIAL_NOTIFICATIONS: HospitalNotification[] = [
 ];
 
 export const INITIAL_AUDIT_LOGS: AuditLogItem[] = [
-  { id: 'aud-1', timestamp: '12:02:14 PM', actor: 'Dr. Kamrul (Biochemist)', role: 'Lab Technologist', action: 'VERIFIED_STAT_RESULT', details: 'hs-Troponin I (0.082 ng/mL) flagged CRITICAL PANIC', mrin: 'HS-2026-00318' },
-  { id: 'aud-2', timestamp: '11:45:00 AM', actor: 'Dr. Marcus Vance', role: 'Cardiologist', action: 'ORDERED_DIAGNOSTIC_TESTS', details: 'Ordered HbA1c, Serum Electrolytes, and 2D-ECHO', mrin: 'HS-2026-00421' },
-  { id: 'aud-3', timestamp: '10:05:30 AM', actor: 'Sr. Nurse Farzana', role: 'Clinical Assistant', action: 'COMPLETED_TRIAGE_DOSSIER', details: 'Vitals BP 124/80, SpO2 99%, dispatched to Dr. Elena', mrin: 'HS-2026-00892' },
-  { id: 'aud-4', timestamp: '09:40:12 AM', actor: 'Shamim Ahmed', role: 'Receptionist', action: 'ISSUED_PATIENT_TOKEN', details: 'Token TK-101 issued for Mohammad Rafiqul Islam', mrin: 'HS-2026-00421' }
+  { id: 'aud-1', timestamp: '11:05:14 AM', actor: 'Dr. Kamrul (Biochemist)', role: 'Lab Technologist', action: 'VERIFIED_STAT_RESULT', details: 'Serum Potassium K+ (5.8 mmol/L) flagged CRITICAL PANIC', mrin: 'MRIN-50103' },
+  { id: 'aud-2', timestamp: '10:15:00 AM', actor: 'Dr. Marcus Vance', role: 'Cardiologist', action: 'ORDERED_DIAGNOSTIC_TESTS', details: 'Ordered HbA1c & Lipid Profile for Diabetes + HTN management', mrin: 'MRIN-89210' },
+  { id: 'aud-3', timestamp: '10:05:30 AM', actor: 'Sr. Nurse Farzana', role: 'Clinical Assistant', action: 'COMPLETED_TRIAGE_DOSSIER', details: 'Vitals BP 108/70, Temp 101.4F, dispatched to Dr. Kazi Anisul Haque', mrin: 'MRIN-50101' },
+  { id: 'aud-4', timestamp: '09:40:12 AM', actor: 'Shamim Ahmed', role: 'Receptionist', action: 'ISSUED_PATIENT_TOKEN', details: 'Token TK-101 issued for Arthur Pendelton', mrin: 'MRIN-89210' }
 ];
 
 // Initial Pharmacy Medicines Inventory
@@ -372,8 +371,8 @@ export const INITIAL_PHARMACY_INVENTORY: PharmacyMedicineItem[] = [
 ];
 
 export const INITIAL_STAT_REQUESTS: StatMedicationRequest[] = [
-  { id: 'stat-01', patientMrin: 'HS-2026-00318', patientName: 'Abdur Rahman', orderedByDoctor: 'Dr. Marcus Vance', wardOrChamber: 'CCU-01', medicineName: 'Inj. Adrenaline 1mg (1:1000)', dosage: '1 Ampoule STAT IV', priority: 'STAT', status: 'pending', orderedAt: '11:35 AM' },
-  { id: 'stat-02', patientMrin: 'HS-2026-00421', patientName: 'Mohammad Rafiqul Islam', orderedByDoctor: 'Dr. Marcus Vance', wardOrChamber: 'Room 304', medicineName: 'Telma 40mg', dosage: '1 Strip (10 Tabs)', priority: 'Urgent', status: 'dispensed', orderedAt: '10:20 AM' }
+  { id: 'stat-01', patientMrin: 'MRIN-50101', patientName: 'Rafiqul Islam', orderedByDoctor: 'Dr. Kazi Anisul Haque', wardOrChamber: 'CCU-01', medicineName: 'Inj. Ondansetron 4mg IV + ORS', dosage: '1 Ampoule STAT IV', priority: 'STAT', status: 'pending', orderedAt: '11:35 AM' },
+  { id: 'stat-02', patientMrin: 'MRIN-89210', patientName: 'Arthur Pendelton', orderedByDoctor: 'Dr. Marcus Vance', wardOrChamber: 'ICU-01', medicineName: 'Telma 40mg', dosage: '1 Strip (10 Tabs)', priority: 'Urgent', status: 'dispensed', orderedAt: '10:20 AM' }
 ];
 
 // =========================================================================
@@ -541,17 +540,17 @@ export interface ColdChainLogEntry {
   lastLogTime: string;
 }
 
-// Initial Datasets for All New Hub Modules
+// Initial Datasets Linked to Canonical Patients
 export const INITIAL_VISITOR_PASSES: VisitorGatePass[] = [
-  { id: 'VP-8821', visitorName: 'Tanvir Hossain', visitorPhone: '+880 1700-000011', patientMrin: 'HS-2026-00318', patientName: 'Abdur Rahman', ward: 'CCU', bedNumber: 'CCU-01', passType: 'VIP ICU Visitor', validUntil: '08:00 PM', issuedAt: '03:30 PM', status: 'active' },
-  { id: 'VP-8822', visitorName: 'Shabnam Begum', visitorPhone: '+880 1800-000022', patientMrin: 'HS-2026-00421', patientName: 'Mohammad Rafiqul Islam', ward: 'General Ward (Male)', bedNumber: 'GWM-101', passType: 'Attendant 24H Pass', validUntil: 'Tomorrow 10:00 AM', issuedAt: '10:00 AM', status: 'active' },
-  { id: 'VP-8823', visitorName: 'Kamal Uddin', visitorPhone: '+880 1900-000033', patientMrin: 'HS-2026-00892', patientName: 'Rokeya Sultana', ward: 'Post-Op', bedNumber: 'POP-01', passType: 'Standard Day Visitor', validUntil: '06:00 PM', issuedAt: '04:15 PM', status: 'active' }
+  { id: 'VP-8821', visitorName: 'Salma Begum', visitorPhone: '+880 1700-000011', patientMrin: 'MRIN-50101', patientName: 'Rafiqul Islam', ward: 'CCU', bedNumber: 'CCU-01', passType: 'VIP ICU Visitor', validUntil: '08:00 PM', issuedAt: '03:30 PM', status: 'active' },
+  { id: 'VP-8822', visitorName: 'Nazrul Islam', visitorPhone: '+880 1800-000022', patientMrin: 'MRIN-50102', patientName: 'Farhana Begum', ward: 'HDU', bedNumber: 'HDU-02', passType: 'Attendant 24H Pass', validUntil: 'Tomorrow 10:00 AM', issuedAt: '10:00 AM', status: 'active' },
+  { id: 'VP-8823', visitorName: 'Kamal Afrin', visitorPhone: '+880 1900-000033', patientMrin: 'MRIN-50107', patientName: 'Sadia Afrin', ward: 'General Ward (Female)', bedNumber: 'GWF-201', passType: 'Standard Day Visitor', validUntil: '06:00 PM', issuedAt: '04:15 PM', status: 'active' }
 ];
 
 export const INITIAL_CASHIER_DEPOSITS: CashierDepositSlip[] = [
-  { receiptNo: 'CSH-2026-4401', patientMrin: 'HS-2026-00318', patientName: 'Abdur Rahman', amountBDT: 50000, purpose: 'Cath Lab Package', paymentMode: 'bKash', cashierStaff: 'Adnan Sami (Cashier 1)', timestamp: '11:40 AM', balanceDueBDT: 25000 },
-  { receiptNo: 'CSH-2026-4402', patientMrin: 'HS-2026-00421', patientName: 'Mohammad Rafiqul Islam', amountBDT: 15000, purpose: 'IPD Admission Advance', paymentMode: 'Credit Card', cashierStaff: 'Rubina Akter (Cashier 2)', timestamp: '10:15 AM', balanceDueBDT: 0 },
-  { receiptNo: 'CSH-2026-4403', patientMrin: 'HS-2026-00994', patientName: 'Nazrul Hassan', amountBDT: 12000, purpose: 'Dialysis 5-Cycle Deposit', paymentMode: 'SSK Govt Scheme', cashierStaff: 'Adnan Sami (Cashier 1)', timestamp: '09:30 AM', balanceDueBDT: 0 }
+  { receiptNo: 'CSH-2026-4401', patientMrin: 'MRIN-50101', patientName: 'Rafiqul Islam', amountBDT: 25000, purpose: 'IPD Admission Advance', paymentMode: 'bKash', cashierStaff: 'Adnan Sami (Cashier 1)', timestamp: '11:40 AM', balanceDueBDT: 5000 },
+  { receiptNo: 'CSH-2026-4402', patientMrin: 'MRIN-89210', patientName: 'Arthur Pendelton', amountBDT: 15000, purpose: 'OPD Consultation & Tests', paymentMode: 'Credit Card', cashierStaff: 'Rubina Akter (Cashier 2)', timestamp: '10:15 AM', balanceDueBDT: 0 },
+  { receiptNo: 'CSH-2026-4403', patientMrin: 'MRIN-50103', patientName: 'Mahmudul Hasan', amountBDT: 12000, purpose: 'Dialysis 5-Cycle Deposit', paymentMode: 'SSK Govt Scheme', cashierStaff: 'Adnan Sami (Cashier 1)', timestamp: '09:30 AM', balanceDueBDT: 0 }
 ];
 
 export const INITIAL_DOCTOR_SCHEDULES: DoctorDutySchedule[] = [
@@ -570,8 +569,8 @@ export const INITIAL_LEVEY_JENNINGS: LeveyJenningsQCRun[] = [
 ];
 
 export const INITIAL_PANIC_CALLS: CriticalPanicCallLog[] = [
-  { id: 'pan-01', orderId: 'ORD-003', patientMrin: 'HS-2026-00318', patientName: 'Abdur Rahman', testName: 'Cardiac hs-Troponin I', panicValue: '0.082 ng/mL', criticalThreshold: '> 0.034 ng/mL', notifiedStaff: 'Sr. Staff Nurse Poly (CCU)', wardLocation: 'CCU-01 Bedside', readBackConfirmed: true, notifiedAt: '12:02 PM', dispatcherStaff: 'Dr. Kamrul (Lab Officer)' },
-  { id: 'pan-02', orderId: 'ORD-008', patientMrin: 'HS-2026-00892', patientName: 'Rokeya Sultana', testName: 'Serum Potassium (K+)', panicValue: '2.8 mmol/L (Severe Hypokalemia)', criticalThreshold: '< 3.0 mmol/L', notifiedStaff: 'Duty Doctor Dr. Rashed', wardLocation: 'Post-Op Bed POP-01', readBackConfirmed: true, notifiedAt: '10:45 AM', dispatcherStaff: 'Rashedul (Biochem Tech)' }
+  { id: 'pan-01', orderId: 'ORD-2026-8802', patientMrin: 'MRIN-50103', patientName: 'Mahmudul Hasan', testName: 'Serum Potassium (K+)', panicValue: '5.8 mmol/L (Hyperkalemia)', criticalThreshold: '> 5.5 mmol/L', notifiedStaff: 'Sr. Staff Nurse Farzana (GWM)', wardLocation: 'GWM-101 Bedside', readBackConfirmed: true, notifiedAt: '11:05 AM', dispatcherStaff: 'Dr. Kamrul (Lab Officer)' },
+  { id: 'pan-02', orderId: 'ORD-2026-8803', patientMrin: 'MRIN-50101', patientName: 'Rafiqul Islam', testName: 'Platelet Count (PLT)', panicValue: '88,000 /uL (Dengue Warning)', criticalThreshold: '< 100,000 /uL', notifiedStaff: 'Duty Doctor Dr. Kazi Anisul', wardLocation: 'CCU-01 Bedside', readBackConfirmed: true, notifiedAt: '11:32 AM', dispatcherStaff: 'Rashedul (Biochem Tech)' }
 ];
 
 export const INITIAL_BLOOD_BANK: BloodBankUnit[] = [
@@ -624,8 +623,8 @@ export const INITIAL_FACILITY_TELEMETRY: FacilityTelemetrySystem = {
 };
 
 export const INITIAL_NARCOTICS_LEDGER: NarcoticsLedgerItem[] = [
-  { id: 'NARC-001', medicineName: 'Inj. Morphine Sulfate 10mg/mL', dosageForm: 'Ampoule IV', patientMrin: 'HS-2026-00318', patientName: 'Abdur Rahman', prescribingDoctor: 'Dr. Marcus Vance', bmdcReg: 'BMDC-A-44821', quantityDispensed: 1, balanceVaultRemaining: 24, witnessNurse: 'Sr. Nurse Poly (CCU)', pharmacistSignature: 'Md. Shahidul (PharmD)', timestamp: '11:42 AM' },
-  { id: 'NARC-002', medicineName: 'Inj. Fentanyl Citrate 100mcg/2mL', dosageForm: 'Ampoule IV', patientMrin: 'HS-2026-00892', patientName: 'Rokeya Sultana', prescribingDoctor: 'Dr. Elena Rostova', bmdcReg: 'BMDC-A-51920', quantityDispensed: 2, balanceVaultRemaining: 38, witnessNurse: 'Sr. Nurse Farzana', pharmacistSignature: 'Md. Shahidul (PharmD)', timestamp: '09:15 AM' }
+  { id: 'NARC-001', medicineName: 'Inj. Morphine Sulfate 10mg/mL', dosageForm: 'Ampoule IV', patientMrin: 'MRIN-50109', patientName: 'Abul Kalam Azad', prescribingDoctor: 'Dr. Ashraful Karim', bmdcReg: 'BMDC-A-44821', quantityDispensed: 1, balanceVaultRemaining: 24, witnessNurse: 'Sr. Nurse Tanya (Post-Op)', pharmacistSignature: 'Md. Shahidul (PharmD)', timestamp: '11:42 AM' },
+  { id: 'NARC-002', medicineName: 'Inj. Pethidine 50mg/mL', dosageForm: 'Ampoule IV', patientMrin: 'MRIN-50106', patientName: 'Taslima Akter', prescribingDoctor: 'Dr. Shirin Akhtar', bmdcReg: 'BMDC-A-51920', quantityDispensed: 1, balanceVaultRemaining: 38, witnessNurse: 'Sr. Nurse Fahmida (ICU)', pharmacistSignature: 'Md. Shahidul (PharmD)', timestamp: '09:15 AM' }
 ];
 
 export const INITIAL_COLD_CHAIN_LOGS: ColdChainLogEntry[] = [
@@ -851,7 +850,7 @@ export const INITIAL_ROBOTICS: DaVinciRoboticsTelemetry = {
 };
 
 export const INITIAL_BCI: NeuralBciTelemetry = {
-  patientMrin: 'HS-2026-00318',
+  patientMrin: 'MRIN-50101',
   bispectralIndex: 82,
   sedationDepth: 'Light Sedation (BIS 70-89)',
   corticalBands: {

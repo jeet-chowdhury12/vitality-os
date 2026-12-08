@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef, Suspense } from 'react';
 import {
-  ShieldCheck, Heart, Smartphone, ExternalLink
+  ShieldCheck, Heart, Smartphone, ExternalLink, Database
 } from 'lucide-react';
 import { AppSidebar, AppRoleId } from './components/common/AppSidebar';
 import { CommandMenu } from './components/common/CommandMenu';
 import { NotificationsPopover } from './components/common/NotificationsPopover';
 import { PwaExtensionBanner } from './components/common/PwaExtensionBanner';
+import { DataTransferModal } from './components/common/DataTransferModal';
 import { CentralLaunchpad } from './components/launchpad/CentralLaunchpad';
 import { AuthModal } from './components/common/AuthModal';
 import { ApiKeyModal } from './components/ApiKeyModal';
@@ -301,6 +302,7 @@ export function App() {
   const [isPwaModalOpen, setIsPwaModalOpen] = useState(false);
   const [isApiKeyModalOpen, setIsApiKeyModalOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
   const [isEmergencySuiteOpen, setIsEmergencySuiteOpen] = useState(false);
   
   // Next-Gen Strategic Clinical AI Modals (4 Pillars)
@@ -800,6 +802,16 @@ export function App() {
         <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
+            onClick={() => setIsTransferModalOpen(true)}
+            className="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-teal-300 font-bold text-[11px] flex items-center gap-1.5 transition"
+            title="Export, import, or reset preloaded connected data"
+          >
+            <Database className="w-3.5 h-3.5" />
+            <span>Data Sheet</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => handleTriggerAnomaly('B-102')}
             title="Toggle B-102 Distress Demo (Alt+D)"
             className={`px-2.5 py-1.5 rounded-xl font-extrabold text-[11px] border transition flex items-center gap-1.5 ${
@@ -1278,6 +1290,11 @@ export function App() {
 
       {/* Global Quick Floating Language Switcher */}
       <LanguageSwitcher variant="floating" />
+      <DataTransferModal
+        isOpen={isTransferModalOpen}
+        onClose={() => setIsTransferModalOpen(false)}
+        onApplyState={state => applyServerState(state)}
+      />
       <AppToastContainer />
     </div>
   );

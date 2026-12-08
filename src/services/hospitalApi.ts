@@ -15,6 +15,57 @@ import type {
   CriticalPanicCallLog,
   BloodBankUnit
 } from '../data/hospitalStore';
+import {
+  getLocalPatientBundle,
+  getLocalLoginAccounts,
+  authenticateLocalPatient,
+  tickLocalWardTelemetry,
+  subscribeLocalSheetEvents
+} from './preloadedStore';
+import {
+  localBootstrap,
+  localFetchHospitalState,
+  localSearchPatients,
+  localFetchPatientWithRx,
+  localCreatePatient,
+  localUpdatePatient,
+  localSaveDoctorPrescription,
+  localDeletePatient,
+  localCompleteTriage,
+  localCreateLabOrder,
+  localUpdateLabOrder,
+  localAdmitBed,
+  localDischargeBed,
+  localPharmacyCheckout,
+  localCreateStatRequest,
+  localUpdateStatRequest,
+  localCreateNarcoticsEntry,
+  localCreateCashierDeposit,
+  localCreateVisitorPass,
+  localMarkNotificationsRead,
+  localLogDose,
+  localCreateAppointment,
+  localUpdateAppointmentStatus,
+  localBookLabOrPackage,
+  localUploadDocument,
+  localToggleDocumentShare,
+  localAddDependent,
+  localSaveMembership,
+  localBookDoorstep,
+  localPlacePharmacyOrder,
+  localCreateTransaction,
+  localSettleTransaction,
+  localSaveFaceConsent,
+  localRegisterExternalPatient,
+  localFetchWardLive,
+  localTriggerWardAnomaly,
+  localSendBedsideRequest,
+  localResolveWardAlert,
+  localSaveOtCase,
+  localSaveIncident,
+  localAddPanicLog,
+  localIssueBloodUnit
+} from './preloadedMutations';
 
 export interface OtSuiteCase {
   id: string;
@@ -221,7 +272,15 @@ export interface PatientPortalBundle {
   queueAheadCount?: number;
 }
 
+// Tracks whether a live Node backend is reachable; static deployments (e.g. Vercel) skip failing /api calls immediately
+let staticOfflineMode = false;
+
+export function isPreloadedOfflineMode(): boolean {
+  return staticOfflineMode;
+}
+
 async function apiRequest<T>(path: string, options?: RequestInit): Promise<T | null> {
+  if (staticOfflineMode) return null;
   try {
     const res = await fetch(path, {
       ...options,
@@ -230,9 +289,16 @@ async function apiRequest<T>(path: string, options?: RequestInit): Promise<T | n
         ...(options?.headers || {})
       }
     });
-    if (!res.ok) return null;
+    const contentType = res.headers.get('content-type') || '';
+    if (!res.ok || !contentType.includes('application/json')) {
+      if (contentType.includes('text/html') || res.status === 404) {
+        staticOfflineMode = true;
+      }
+      return null;
+    }
     return (await res.json()) as T;
   } catch {
+    staticOfflineMode = true;
     return null;
   }
 }
@@ -246,25 +312,25 @@ export async function bootstrapBackend(payload: Partial<HospitalFullState>): Pro
     method: 'POST',
     body: JSON.stringify(payload)
   });
-  return res?.state || null;
+  return res?.state || localBootstrap();
 }
 
 export async function fetchHospitalState(): Promise<HospitalFullState | null> {
-  return apiRequest<HospitalFullState>('/api/state');
+  return (await apiRequest<HospitalFullState>('/api/state')) || localFetchHospitalState();
 }
 
 export async function searchPatientsApi(query: string): Promise<PatientRecord[] | null> {
   const res = await apiRequest<{ patients: PatientRecord[] }>(
     `/api/patients?q=${encodeURIComponent(query)}`
   );
-  return res?.patients || null;
+  return res?.patients || localSearchPatients(query);
 }
 
 export async function fetchPatientWithPrescriptions(mrin: string): Promise<{
   patient: PatientRecord | null;
   prescriptionHistory: PatientRecord['activePrescription'][];
 } | null> {
-  return apiRequest(`/api/patients/${encodeURIComponent(mrin)}`);
+  return (await apiRequest(`/api/patients/${encodeURIComponent(mrin)}`)) || localFetchPatientWithRx(mrin);
 }
 
 export async function createPatientApi(
@@ -275,7 +341,7 @@ export async function createPatientApi(
     method: 'POST',
     body: JSON.stringify({ patient, initialDossier })
   });
-  return res?.state || null;
+  return res?.state || localCreatePatient(patient, initialDossier);
 }
 
 export async function updatePatientApi(patient: PatientRecord): Promise<HospitalFullState | null> {
@@ -286,7 +352,7 @@ export async function updatePatientApi(patient: PatientRecord): Promise<Hospital
       body: JSON.stringify({ patient })
     }
   );
-  return res?.state || null;
+  return res?.state || localUpdatePatient(patient);
 }
 
 export async function saveDoctorPrescriptionApi(
@@ -294,10 +360,14 @@ export async function saveDoctorPrescriptionApi(
   activePrescription: PatientRecord['activePrescription'],
   doctorName?: string
 ): Promise<{ patient: PatientRecord; state: HospitalFullState } | null> {
-  return apiRequest(`/api/patients/${encodeURIComponent(mrin)}/prescription`, {
-    method: 'PUT',
-    body: JSON.stringify({ activePrescription, doctorName })
-  });
+  const res = await apiRequest<{ patient: PatientRecord; state: HospitalFullState }>(
+    `/api/patients/${encodeURIComponent(mrin)}/prescription`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({ activePrescription, doctorName })
+    }
+  );
+  return res || localSaveDoctorPrescription(mrin, activePrescription, doctorName);
 }
 
 export async function deletePatientApi(mrin: string): Promise<HospitalFullState | null> {
@@ -305,7 +375,7 @@ export async function deletePatientApi(mrin: string): Promise<HospitalFullState 
     `/api/patients/${encodeURIComponent(mrin)}`,
     { method: 'DELETE' }
   );
-  return res?.state || null;
+  return res?.state || localDeletePatient(mrin);
 }
 
 export async function completeTriageApi(dossier: TriageDossier): Promise<HospitalFullState | null> {
@@ -316,7 +386,7 @@ export async function completeTriageApi(dossier: TriageDossier): Promise<Hospita
       body: JSON.stringify({ dossier })
     }
   );
-  return res?.state || null;
+  return res?.state || localCompleteTriage(dossier);
 }
 
 export async function createLabOrderApi(order: LabOrderItem): Promise<HospitalFullState | null> {
@@ -324,7 +394,7 @@ export async function createLabOrderApi(order: LabOrderItem): Promise<HospitalFu
     method: 'POST',
     body: JSON.stringify({ order })
   });
-  return res?.state || null;
+  return res?.state || localCreateLabOrder(order);
 }
 
 export async function updateLabOrderApi(
@@ -340,7 +410,7 @@ export async function updateLabOrderApi(
       body: JSON.stringify({ status, results, isPanic })
     }
   );
-  return res?.state || null;
+  return res?.state || localUpdateLabOrder(orderId, status, results, isPanic);
 }
 
 export async function admitBedApi(
@@ -356,7 +426,7 @@ export async function admitBedApi(
       body: JSON.stringify({ patient, diagnosis, oxygenMode })
     }
   );
-  return res?.state || null;
+  return res?.state || localAdmitBed(bedId, patient, diagnosis, oxygenMode);
 }
 
 export async function dischargeBedApi(bedId: string): Promise<HospitalFullState | null> {
@@ -364,7 +434,7 @@ export async function dischargeBedApi(bedId: string): Promise<HospitalFullState 
     `/api/beds/${encodeURIComponent(bedId)}/discharge`,
     { method: 'PUT' }
   );
-  return res?.state || null;
+  return res?.state || localDischargeBed(bedId);
 }
 
 export async function pharmacyCheckoutApi(
@@ -375,7 +445,7 @@ export async function pharmacyCheckoutApi(
     method: 'POST',
     body: JSON.stringify({ invoice, cartItems })
   });
-  return res?.state || null;
+  return res?.state || localPharmacyCheckout(invoice, cartItems);
 }
 
 export async function createStatRequestApi(statRequest: StatMedicationRequest): Promise<HospitalFullState | null> {
@@ -383,7 +453,7 @@ export async function createStatRequestApi(statRequest: StatMedicationRequest): 
     method: 'POST',
     body: JSON.stringify({ statRequest })
   });
-  return res?.state || null;
+  return res?.state || localCreateStatRequest(statRequest);
 }
 
 export async function updateStatRequestApi(
@@ -397,7 +467,7 @@ export async function updateStatRequestApi(
       body: JSON.stringify({ status })
     }
   );
-  return res?.state || null;
+  return res?.state || localUpdateStatRequest(id, status);
 }
 
 export async function createNarcoticsEntryApi(entry: NarcoticsLedgerItem): Promise<HospitalFullState | null> {
@@ -405,7 +475,7 @@ export async function createNarcoticsEntryApi(entry: NarcoticsLedgerItem): Promi
     method: 'POST',
     body: JSON.stringify({ entry })
   });
-  return res?.state || null;
+  return res?.state || localCreateNarcoticsEntry(entry);
 }
 
 export async function createCashierDepositApi(deposit: CashierDepositSlip): Promise<HospitalFullState | null> {
@@ -413,7 +483,7 @@ export async function createCashierDepositApi(deposit: CashierDepositSlip): Prom
     method: 'POST',
     body: JSON.stringify({ deposit })
   });
-  return res?.state || null;
+  return res?.state || localCreateCashierDeposit(deposit);
 }
 
 export async function createVisitorPassApi(pass: VisitorGatePass): Promise<HospitalFullState | null> {
@@ -421,14 +491,14 @@ export async function createVisitorPassApi(pass: VisitorGatePass): Promise<Hospi
     method: 'POST',
     body: JSON.stringify({ pass })
   });
-  return res?.state || null;
+  return res?.state || localCreateVisitorPass(pass);
 }
 
 export async function markNotificationsReadApi(): Promise<HospitalFullState | null> {
   const res = await apiRequest<{ state: HospitalFullState }>('/api/notifications/read-all', {
     method: 'POST'
   });
-  return res?.state || null;
+  return res?.state || localMarkNotificationsRead();
 }
 
 // Isolated Patient App endpoints
@@ -440,32 +510,43 @@ export interface PatientLoginAccountHint {
 
 export async function fetchPatientLoginAccounts(): Promise<PatientLoginAccountHint[] | null> {
   const res = await apiRequest<{ accounts: PatientLoginAccountHint[] }>('/api/patient-portal/accounts');
-  return res?.accounts || null;
+  return res?.accounts || getLocalLoginAccounts();
 }
 
 export async function loginPatientPortalApi(
   identifier: string,
   password: string
 ): Promise<{ bundle: PatientPortalBundle } | { error: string }> {
-  try {
-    const res = await fetch('/api/patient-portal/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ identifier, password })
-    });
-    const payload = await res.json();
-    if (!res.ok) {
-      return { error: payload?.error || 'Invalid credentials' };
+  if (!staticOfflineMode) {
+    try {
+      const res = await fetch('/api/patient-portal/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier, password })
+      });
+      const contentType = res.headers.get('content-type') || '';
+      if (contentType.includes('application/json')) {
+        const payload = await res.json();
+        if (!res.ok) {
+          return { error: payload?.error || 'Invalid credentials' };
+        }
+        return { bundle: payload.bundle as PatientPortalBundle };
+      }
+      staticOfflineMode = true;
+    } catch {
+      staticOfflineMode = true;
     }
-    return { bundle: payload.bundle as PatientPortalBundle };
-  } catch {
-    return { error: 'Cannot reach local hospital backend server' };
   }
+  const localBundle = authenticateLocalPatient(identifier, password);
+  if (!localBundle) {
+    return { error: 'Invalid patient email/MRIN or password (use 0000).' };
+  }
+  return { bundle: localBundle };
 }
 
 export async function fetchPatientPortalBundle(mrin?: string): Promise<PatientPortalBundle | null> {
   const target = mrin ? `/api/patient-portal/${encodeURIComponent(mrin)}` : '/api/patient-portal';
-  return apiRequest<PatientPortalBundle>(target);
+  return (await apiRequest<PatientPortalBundle>(target)) || getLocalPatientBundle(mrin);
 }
 
 export async function logPatientDoseApi(
@@ -481,7 +562,7 @@ export async function logPatientDoseApi(
       body: JSON.stringify({ medId, action, skipReason })
     }
   );
-  return res?.bundle || null;
+  return res?.bundle || localLogDose(mrin, medId, action, skipReason);
 }
 
 export async function createPatientAppointmentApi(
@@ -496,7 +577,7 @@ export async function createPatientAppointmentApi(
       body: JSON.stringify({ appointment, savingsDelta })
     }
   );
-  return res?.bundle || null;
+  return res?.bundle || localCreateAppointment(mrin, appointment, savingsDelta);
 }
 
 export async function updatePatientAppointmentStatusApi(
@@ -510,7 +591,7 @@ export async function updatePatientAppointmentStatusApi(
       body: JSON.stringify({ status })
     }
   );
-  return res?.bundle || null;
+  return res?.bundle || localUpdateAppointmentStatus(id, status);
 }
 
 export async function bookPatientLabOrPackageApi(
@@ -540,7 +621,7 @@ export async function bookPatientLabOrPackageApi(
       body: JSON.stringify(payload)
     }
   );
-  return res?.bundle || null;
+  return res?.bundle || localBookLabOrPackage(mrin, payload);
 }
 
 export async function uploadPatientDocumentApi(
@@ -554,7 +635,7 @@ export async function uploadPatientDocumentApi(
       body: JSON.stringify({ document })
     }
   );
-  return res?.bundle || null;
+  return res?.bundle || localUploadDocument(mrin, document);
 }
 
 export async function togglePatientDocumentShareApi(
@@ -568,7 +649,7 @@ export async function togglePatientDocumentShareApi(
       body: JSON.stringify({ sharedWithDoctor })
     }
   );
-  return res?.bundle || null;
+  return res?.bundle || localToggleDocumentShare(id, sharedWithDoctor);
 }
 
 export async function addPatientDependentApi(
@@ -582,7 +663,7 @@ export async function addPatientDependentApi(
       body: JSON.stringify({ dependent })
     }
   );
-  return res?.bundle || null;
+  return res?.bundle || localAddDependent(mrin, dependent);
 }
 
 export async function savePatientMembershipApi(
@@ -596,7 +677,7 @@ export async function savePatientMembershipApi(
       body: JSON.stringify({ membership })
     }
   );
-  return res?.bundle || null;
+  return res?.bundle || localSaveMembership(mrin, membership);
 }
 
 export async function bookDoorstepServiceApi(
@@ -614,7 +695,7 @@ export async function bookDoorstepServiceApi(
       body: JSON.stringify({ booking, mrpBDT, paid, paymentMethod, savingsDelta })
     }
   );
-  return res?.bundle || null;
+  return res?.bundle || localBookDoorstep(mrin, booking, mrpBDT, paid, paymentMethod, savingsDelta);
 }
 
 export async function placePatientPharmacyOrderApi(
@@ -629,7 +710,7 @@ export async function placePatientPharmacyOrderApi(
       body: JSON.stringify({ invoice, cartItems })
     }
   );
-  return res?.bundle || null;
+  return res?.bundle || localPlacePharmacyOrder(mrin, invoice, cartItems);
 }
 
 export async function createPatientTransactionApi(
@@ -644,7 +725,7 @@ export async function createPatientTransactionApi(
       body: JSON.stringify({ transaction, savingsDelta })
     }
   );
-  return res?.bundle || null;
+  return res?.bundle || localCreateTransaction(mrin, transaction, savingsDelta);
 }
 
 export async function settlePatientTransactionApi(
@@ -658,7 +739,7 @@ export async function settlePatientTransactionApi(
       body: JSON.stringify({ paymentMethod })
     }
   );
-  return res?.bundle || null;
+  return res?.bundle || localSettleTransaction(txId, paymentMethod);
 }
 
 export async function saveFaceConsentApi(
@@ -672,7 +753,7 @@ export async function saveFaceConsentApi(
       body: JSON.stringify({ consent })
     }
   );
-  return res?.bundle || null;
+  return res?.bundle || localSaveFaceConsent(mrin, consent);
 }
 
 export async function registerExternalPatientApi(payload: {
@@ -690,23 +771,39 @@ export async function registerExternalPatientApi(payload: {
       body: JSON.stringify(payload)
     }
   );
-  return res?.bundle || null;
+  return res?.bundle || localRegisterExternalPatient(payload);
 }
 
-// Real-Time Server-Sent Events Subscription (with connection status callback)
+// Real-Time Server-Sent Events Subscription + Preloaded BroadcastChannel & Ward Loop Fallback
 export function subscribeHospitalEvents(
   onEvent: (event: HospitalStreamEvent) => void,
   onConnectionChange?: (connected: boolean) => void
 ): () => void {
-  if (typeof window === 'undefined' || typeof EventSource === 'undefined') {
+  if (typeof window === 'undefined') {
     return () => {};
   }
 
   let closed = false;
   let source: EventSource | null = null;
+  let wardTimer: ReturnType<typeof setInterval> | null = null;
 
-  const connect = () => {
-    if (closed) return;
+  const startLocalFallback = () => {
+    staticOfflineMode = true;
+    onConnectionChange?.(true);
+    if (!wardTimer) {
+      wardTimer = setInterval(() => {
+        if (!closed) tickLocalWardTelemetry();
+      }, 2500);
+    }
+  };
+
+  const unsubLocal = subscribeLocalSheetEvents(evt => {
+    if (!closed) onEvent(evt);
+  });
+
+  if (staticOfflineMode || typeof EventSource === 'undefined') {
+    startLocalFallback();
+  } else {
     source = new EventSource('/api/events');
 
     source.addEventListener('hospital', (msg) => {
@@ -714,9 +811,7 @@ export function subscribeHospitalEvents(
       try {
         const parsed = JSON.parse((msg as MessageEvent).data) as HospitalStreamEvent;
         onEvent(parsed);
-      } catch {
-        // ignore malformed event payload
-      }
+      } catch {}
     });
 
     source.onopen = () => {
@@ -724,31 +819,34 @@ export function subscribeHospitalEvents(
     };
 
     source.onerror = () => {
-      onConnectionChange?.(false);
+      source?.close();
+      source = null;
+      startLocalFallback();
     };
-  };
-
-  connect();
+  }
 
   return () => {
     closed = true;
+    unsubLocal();
+    if (wardTimer) clearInterval(wardTimer);
     source?.close();
   };
 }
 
 // Virtual Ward Telemetry & Bedside Actions
 export async function fetchWardLiveApi(): Promise<{ telemetry: WardTelemetryItem[]; alerts: WardAlertRequest[] } | null> {
-  return apiRequest<{ telemetry: WardTelemetryItem[]; alerts: WardAlertRequest[] }>('/api/ward/live');
+  return (await apiRequest<{ telemetry: WardTelemetryItem[]; alerts: WardAlertRequest[] }>('/api/ward/live')) || localFetchWardLive();
 }
 
 export async function triggerWardAnomalyApi(
   bedCode: string = 'B-102',
   active: boolean = true
 ): Promise<{ telemetry: WardTelemetryItem[]; alerts: WardAlertRequest[] } | null> {
-  return apiRequest('/api/ward/anomaly', {
+  const res = await apiRequest<{ telemetry: WardTelemetryItem[]; alerts: WardAlertRequest[] }>('/api/ward/anomaly', {
     method: 'POST',
     body: JSON.stringify({ bedCode, active })
   });
+  return res || localTriggerWardAnomaly(bedCode, active);
 }
 
 export async function sendBedsideRequestApi(payload: {
@@ -757,19 +855,24 @@ export async function sendBedsideRequestApi(payload: {
   category: WardAlertRequest['category'];
   note?: string;
 }): Promise<{ alert: WardAlertRequest; alerts: WardAlertRequest[] } | null> {
-  return apiRequest('/api/ward/requests', {
+  const res = await apiRequest<{ alert: WardAlertRequest; alerts: WardAlertRequest[] }>('/api/ward/requests', {
     method: 'POST',
     body: JSON.stringify(payload)
   });
+  return res || localSendBedsideRequest(payload);
 }
 
 export async function resolveWardAlertApi(
   id: string
 ): Promise<{ alert: WardAlertRequest; alerts: WardAlertRequest[]; telemetry: WardTelemetryItem[] } | null> {
-  return apiRequest(`/api/ward/requests/${encodeURIComponent(id)}/resolve`, {
-    method: 'PUT',
-    body: JSON.stringify({})
-  });
+  const res = await apiRequest<{ alert: WardAlertRequest; alerts: WardAlertRequest[]; telemetry: WardTelemetryItem[] }>(
+    `/api/ward/requests/${encodeURIComponent(id)}/resolve`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({})
+    }
+  );
+  return res || localResolveWardAlert(id);
 }
 
 // Ops OT Cases, Safety Incidents & Lab Panic / Blood Bank Persistence
@@ -778,7 +881,7 @@ export async function saveOtCaseApi(item: OtSuiteCase): Promise<HospitalFullStat
     method: 'POST',
     body: JSON.stringify({ item })
   });
-  return res?.state || null;
+  return res?.state || localSaveOtCase(item);
 }
 
 export async function saveIncidentApi(item: ClinicalIncidentItem): Promise<HospitalFullState | null> {
@@ -786,7 +889,7 @@ export async function saveIncidentApi(item: ClinicalIncidentItem): Promise<Hospi
     method: 'POST',
     body: JSON.stringify({ item })
   });
-  return res?.state || null;
+  return res?.state || localSaveIncident(item);
 }
 
 export async function createPanicLogApi(log: CriticalPanicCallLog): Promise<HospitalFullState | null> {
@@ -794,7 +897,7 @@ export async function createPanicLogApi(log: CriticalPanicCallLog): Promise<Hosp
     method: 'POST',
     body: JSON.stringify({ log })
   });
-  return res?.state || null;
+  return res?.state || localAddPanicLog(log);
 }
 
 export async function issueBloodUnitApi(bloodGroup: BloodBankUnit['bloodGroup']): Promise<HospitalFullState | null> {
@@ -802,5 +905,5 @@ export async function issueBloodUnitApi(bloodGroup: BloodBankUnit['bloodGroup'])
     method: 'PUT',
     body: JSON.stringify({ bloodGroup })
   });
-  return res?.state || null;
+  return res?.state || localIssueBloodUnit(bloodGroup);
 }
