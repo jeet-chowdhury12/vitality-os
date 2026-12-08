@@ -76,13 +76,13 @@ export function CommandMenu({
 
   // App quick jumps
   const appDestinations = [
-    { role: 'receptionist' as AppRoleId, name: 'Receptionist Desk', desc: 'Register patients, issue tokens & fees', color: '#299DAB' },
-    { role: 'assistant' as AppRoleId, name: 'Clinical Assistant', desc: 'Record vitals & AI specialist match', color: '#35B69A' },
-    { role: 'doctor' as AppRoleId, name: "Doctor's Chamber", desc: 'Consultation, CCI timeline & prescription', color: '#697FE5' },
-    { role: 'lab' as AppRoleId, name: 'Diagnostic Lab', desc: 'Process lab orders, samples & imaging', color: '#8B75D7' },
-    { role: 'patient' as AppRoleId, name: 'Patient SuperApp', desc: 'Standalone patient medicine reminders & QR', color: '#48BFA3' },
-    { role: 'pharmacy' as AppRoleId, name: 'Vitality Pharmacy', desc: 'POS billing, dispenser, emergency STAT & inventory', color: '#059669' },
-    { role: 'maintenance' as AppRoleId, name: 'Admin Command', desc: 'Bed matrix, wait times & DGHS FHIR', color: '#E0A84C' }
+    { role: 'receptionist' as AppRoleId, name: 'Front Desk & Billing', desc: 'Patient intake, admissions (ADT) & billing', color: '#299DAB' },
+    { role: 'assistant' as AppRoleId, name: 'Vitality Nurse', desc: 'Triage, bedside vitals & care handover', color: '#35B69A' },
+    { role: 'doctor' as AppRoleId, name: 'Vitality MD', desc: 'Doctor EMR, clinical notes & prescriptions', color: '#697FE5' },
+    { role: 'lab' as AppRoleId, name: 'Diagnostics & Blood Bank', desc: 'Lab (LIS), Radiology (RIS) & blood bank', color: '#8B75D7' },
+    { role: 'patient' as AppRoleId, name: 'Vitality Care', desc: 'Patient app for reports, meds & bookings', color: '#48BFA3' },
+    { role: 'pharmacy' as AppRoleId, name: 'Pharmacy & Supply', desc: 'Dispensing, stock control & procurement', color: '#059669' },
+    { role: 'maintenance' as AppRoleId, name: 'Vitality Flow', desc: 'Ward beds, operation theatre & incident logs', color: '#E0A84C' }
   ].filter(app => q === '' || app.name.toLowerCase().includes(q) || app.desc.toLowerCase().includes(q));
 
   return (
@@ -237,7 +237,7 @@ export function CommandMenu({
             <span>↵ Select</span>
             <span>ESC Close</span>
           </div>
-          <span className="text-teal-500 font-mono">Vitality-OS Command v2.6</span>
+          <span className="text-teal-500 font-semibold">Quick Search</span>
         </div>
       </div>
     </div>

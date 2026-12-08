@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { PrescribedMedicineItem, PatientRecord } from '../../data/patientsDatabase';
 import { callGeminiRaw, extractJsonFromText } from '../../services/valerianAI';
+import { showToast } from './AppToast';
 
 interface PrescriptionVisionModalProps {
   isOpen: boolean;
@@ -116,7 +117,7 @@ Extract each medication into strict JSON:
 
   const handleSpeakBanglaInstructions = () => {
     if (!('speechSynthesis' in window)) {
-      alert('Text-to-speech is not supported in this browser.');
+      showToast('Text-to-speech is not supported in this browser.');
       return;
     }
 

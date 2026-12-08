@@ -4,6 +4,7 @@ import {
   FlaskConical, Sparkles, ArrowRight, Activity, FileCheck, Check
 } from 'lucide-react';
 import { PatientRecord } from '../../data/patientsDatabase';
+import { showToast } from '../common/AppToast';
 
 interface AmrStewardshipModalProps {
   isOpen: boolean;
@@ -232,7 +233,7 @@ export const AmrStewardshipModal: React.FC<AmrStewardshipModalProps> = ({
 
               <button
                 onClick={() => {
-                  alert('Emergency Override logged. 48-hour Restricted Dispensation authorized under attending consultant sign-off.');
+                  showToast('Emergency Override logged. 48-hour Restricted Dispensation authorized under attending consultant sign-off.');
                   onClose();
                 }}
                 className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition border border-slate-700"

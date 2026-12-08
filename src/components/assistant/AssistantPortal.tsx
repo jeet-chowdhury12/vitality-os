@@ -4,9 +4,11 @@ import {
   Sparkles, CheckCircle2, AlertTriangle, ShieldCheck, Thermometer,
   Stethoscope, Send, RefreshCw, Search, Plus, X, Calculator,
   Brain, ShieldAlert, Droplet, Wind, FileText, Check, AlertCircle,
-  Clock, Zap, Gauge, Printer, CheckSquare, Square, Camera, Hand, Compass
+  Clock, Zap, Gauge, Printer, CheckSquare, Square, Camera, Hand, Compass, Lock,
+  BedDouble, Volume2, VolumeX, BellRing, Eye, EyeOff
 } from 'lucide-react';
 import { TriageDossier, VitalsRecord, calculateNEWS2Score } from '../../data/hospitalStore';
+import { WardTelemetryItem, WardAlertRequest } from '../../services/hospitalApi';
 import { PatientRecord } from '../../data/patientsDatabase';
 import { printSbarHandover } from '../../utils/printUtils';
 import { evaluateChiefComplaintsWithGemini, evaluateChiefComplaintsLocal, TriageEvaluationResult } from '../../services/valerianAI';
@@ -14,11 +16,24 @@ import { ContactlessVitalsModal } from '../common/ContactlessVitalsModal';
 import { EmergencyTurjumanModal } from '../emergency/EmergencyTurjumanModal';
 import { ClinicSenseModal } from '../triage/ClinicSenseModal';
 import GhostFibers from '../reactbits/GhostFibers';
+import BorderGlow from '../reactbits/BorderGlow';
+import Dock from '../reactbits/Dock';
+import { SectorAccessGate, SectorStaffProfile, useSectorAuth } from '../common/SectorAccessGate';
+import { showToast } from '../common/AppToast';
+
+const TRIAGE_STAFF: SectorStaffProfile[] = [
+  { id: 'tri-01', name: 'Sr. Nurse Farzana', title: 'Senior Triage & NEWS2 Officer', station: 'Anteroom Bay 1', badgeId: 'RN-304', initials: 'NF', accent: 'from-emerald-500 to-teal-500' },
+  { id: 'tri-02', name: 'Mehedi Hasan (PA)', title: 'Clinical Physician Assistant', station: 'Anteroom Bay 2', badgeId: 'PA-118', initials: 'MH', accent: 'from-teal-500 to-cyan-500' }
+];
 
 interface AssistantPortalProps {
   triageQueue: TriageDossier[];
   onCompleteTriage: (dossier: TriageDossier) => void;
   onNavigateToDoctor: () => void;
+  wardTelemetry?: WardTelemetryItem[];
+  wardAlerts?: WardAlertRequest[];
+  onTriggerAnomaly?: (bedCode: string, active: boolean) => void;
+  onResolveAlert?: (id: string) => void;
 }
 
 // Common clinical symptoms / conditions for autocomplete
@@ -94,10 +109,53 @@ export const ALL_HOSPITAL_DOCTORS: Record<string, DoctorChamberOption[]> = {
 export function AssistantPortal({
   triageQueue,
   onCompleteTriage,
-  onNavigateToDoctor
+  onNavigateToDoctor,
+  wardTelemetry = [],
+  wardAlerts = [],
+  onTriggerAnomaly,
+  onResolveAlert
 }: AssistantPortalProps) {
-  // Navigation tabs within Clinical Assistant (Options 2, 3, 5 removed per clinical direction)
-  const [activeTab, setActiveTab] = useState<'triage' | 'sbar'>('triage');
+  const { authenticated, activeStaffName, unlock, lock } = useSectorAuth('triage');
+
+  // Navigation tabs within Clinical Assistant (Smart Ward IoT, Vitals Triage, SBAR Handover)
+  const [activeTab, setActiveTab] = useState<'ward' | 'triage' | 'sbar'>('ward');
+  const [revealNames, setRevealNames] = useState<boolean>(false);
+  const [audioMuted, setAudioMuted] = useState<boolean>(false);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const prevCriticalCountRef = useRef<number>(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const criticalBedsCount = wardTelemetry.filter(b => b.news2Score >= 5 || b.riskLevel === 'critical').length;
+  const openWardAlerts = wardAlerts.filter(a => a.status !== 'resolved');
+  const resolvedWardAlerts = wardAlerts.filter(a => a.status === 'resolved').slice(0, 4);
+
+  useEffect(() => {
+    if (!audioMuted && criticalBedsCount > 0 && prevCriticalCountRef.current === 0 && typeof window !== 'undefined') {
+      try {
+        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(660, ctx.currentTime);
+          gain.gain.setValueAtTime(0.06, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.35);
+        }
+      } catch {
+        // Ignore autoplay restrictions before user interaction
+      }
+    }
+    prevCriticalCountRef.current = criticalBedsCount;
+  }, [criticalBedsCount, audioMuted]);
 
   // Currently selected patient from triage queue
   const [selectedDossierId, setSelectedDossierId] = useState<string>(
@@ -351,7 +409,7 @@ export function AssistantPortal({
     };
 
     onCompleteTriage(completedDossier);
-    alert(`✓ Triage Dossier successfully finalized and dispatched to ${assignedDoctor}.`);
+    showToast(`✓ Triage Dossier successfully finalized and dispatched to ${assignedDoctor}.`);
     onNavigateToDoctor();
   };
 
@@ -363,8 +421,38 @@ export function AssistantPortal({
         s.specialty.toLowerCase().includes(symptomSearch.toLowerCase())
       );
 
+  if (!authenticated) {
+    return (
+      <SectorAccessGate
+        sectorKey="triage"
+        sectorBadge="Vitality-OS • Nursing App"
+        sectorTitle="Vitality Nurse — Nurses Digital Assistant"
+        sectorSubtitle="Record patient vitals, check early warning scores, and hand over ambulatory and ward patients to doctors smoothly."
+        hueShift={155}
+        glowColor="160 80 48"
+        icon={<HeartPulse className="w-6 h-6" />}
+        staffProfiles={TRIAGE_STAFF}
+        kpis={[
+          { label: 'Smart Ward Beds', value: wardTelemetry.length || 6, sub: `${criticalBedsCount} critical alerts` },
+          { label: 'Waiting Patients', value: triageQueue.filter(t => t.status === 'waiting_triage').length, sub: 'OPD triage' },
+          { label: 'Open Ward Tasks', value: openWardAlerts.length, sub: 'Bedside & vitals' },
+          { label: 'GCS Baseline', value: `${totalGcs}/15`, sub: 'Consciousness' }
+        ]}
+        shortcuts={[
+          { id: 'ward', label: 'Smart Ward Grid (Live Vitals)', badge: 'Ward' },
+          { id: 'triage', label: 'Vitals Check & Doctor Routing', badge: 'Triage' },
+          { id: 'sbar', label: 'Nursing Shift Handover', badge: 'Handover' }
+        ]}
+        onUnlock={(staff, tab) => {
+          unlock(staff.name);
+          if (tab) setActiveTab(tab as any);
+        }}
+      />
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-[#F4F9F8] text-slate-800 p-4 md:p-8 transition-colors relative overflow-hidden">
+    <div className="min-h-screen bg-[#F4F9F8] text-slate-800 p-4 md:p-8 pb-28 transition-colors relative overflow-hidden">
       {/* Background React Bits: GhostFibers */}
       <div className="fixed inset-0 pointer-events-none opacity-25 z-0">
         <GhostFibers glowColor="#35B69A" speed={0.4} />
@@ -372,66 +460,332 @@ export function AssistantPortal({
       <div className="relative z-10">
         {/* Top Header */}
       <div className="max-w-7xl mx-auto mb-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[#176B65] text-white">
-                App 2 • Clinical Assistant
-              </span>
-              <span className="text-xs font-semibold text-[#35B69A]">
-                Anteroom Triage &amp; Clinical Anamnesis
-              </span>
+        <BorderGlow backgroundColor="#0b1120" glowColor="160 80 48" borderRadius={20} glowIntensity={0.6} className="p-4 sm:p-5 text-slate-100">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 text-slate-950 flex items-center justify-center shadow-lg">
+                <HeartPulse className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                    Vitality Nurse • {activeStaffName || 'Sr. Nurse Farzana'}
+                  </span>
+                </div>
+                <h1 className="text-xl sm:text-2xl font-black text-white mt-0.5">
+                  Nurses Digital Assistant &amp; Triage
+                </h1>
+              </div>
             </div>
-            <h1 className="text-2xl md:text-3xl font-extrabold text-[#176B65]">
-              Patient Triage, Anamnesis &amp; Nursing Station
-            </h1>
-            <p className="text-sm text-slate-500 mt-1">
-              Capture biometrics, evaluate early warning scores (NEWS2, GCS, Morse), rapid glucose tests, and dispatch to assigned doctor.
-            </p>
-          </div>
 
-          <div className="flex items-center gap-3">
-            <button
-              onClick={onNavigateToDoctor}
-              className="px-5 py-3 glass-btn-primary font-black text-xs rounded-2xl shadow-lg shadow-teal-600/20 flex items-center gap-2 transition-all hover:scale-[1.02]"
-            >
-              <span>Consultation Cockpit</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                onClick={onNavigateToDoctor}
+                className="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs rounded-xl shadow flex items-center gap-1.5 transition"
+              >
+                <span>Consultation Cockpit</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={lock}
+                className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-rose-950/70 border border-slate-700 text-slate-300 hover:text-rose-300 text-xs font-bold flex items-center gap-1.5 transition"
+              >
+                <Lock className="w-3.5 h-3.5" />
+                <span>Lock Station</span>
+              </button>
+            </div>
           </div>
-        </div>
+        </BorderGlow>
 
-        {/* 2 Streamlined Triage Sub-Tabs */}
+        {/* 3 Streamlined Nursing & Smart Ward Tabs */}
         <div className="flex items-center gap-2 mt-4 overflow-x-auto pb-2 border-b border-slate-200/70">
           <button
+            onClick={() => setActiveTab('ward')}
+            className={`px-4 py-2.5 rounded-2xl text-xs font-black transition flex items-center gap-2 shrink-0 ${
+              activeTab === 'ward'
+                ? 'glass-btn-primary shadow-md text-white'
+                : 'glass-btn text-slate-700 hover:text-slate-950'
+            }`}
+          >
+            <BedDouble className="w-4 h-4 text-teal-400" />
+            <span>1. Smart Ward Grid (Live IoT)</span>
+            {criticalBedsCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black animate-pulse">
+                {criticalBedsCount}
+              </span>
+            )}
+          </button>
+
+          <button
             onClick={() => setActiveTab('triage')}
-            className={`px-4 py-2.5 rounded-2xl text-xs font-black transition flex items-center gap-2 ${
+            className={`px-4 py-2.5 rounded-2xl text-xs font-black transition flex items-center gap-2 shrink-0 ${
               activeTab === 'triage'
                 ? 'glass-btn-primary shadow-md text-white'
                 : 'glass-btn text-slate-700 hover:text-slate-950'
             }`}
           >
             <HeartPulse className="w-4 h-4 text-[#35B69A]" />
-            <span>1. Vitals Intake &amp; Gemini Multi-Specialist Intake</span>
+            <span>2. Vitals Intake &amp; Routing</span>
           </button>
 
           <button
             onClick={() => setActiveTab('sbar')}
-            className={`px-4 py-2.5 rounded-2xl text-xs font-black transition flex items-center gap-2 ${
+            className={`px-4 py-2.5 rounded-2xl text-xs font-black transition flex items-center gap-2 shrink-0 ${
               activeTab === 'sbar'
                 ? 'glass-btn-primary shadow-md text-white'
                 : 'glass-btn text-slate-700 hover:text-slate-950'
             }`}
           >
             <FileText className="w-4 h-4 text-cyan-500" />
-            <span>2. SBAR Clinical Handover Protocol</span>
+            <span>3. SBAR Shift Handover</span>
           </button>
         </div>
       </div>
 
       <div className="max-w-7xl mx-auto">
         {/* ======================================================== */}
-        {/* TAB 1: VITALS INTAKE & VALERIAN AI TRIAGE                */}
+        {/* TAB 1: SMART WARD GRID (LIVE VIRTUAL WARD TELEMETRY)     */}
+        {/* ======================================================== */}
+        {activeTab === 'ward' && (
+          <div className="space-y-6">
+            {/* Control Strip */}
+            <div className="glass-card rounded-3xl p-4 sm:p-5 border border-white/80 shadow-md flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+                    Live 2s Telemetry
+                  </span>
+                  <h2 className="text-base sm:text-lg font-black text-[#176B65]">Smart Ward &amp; NEWS2 Monitor</h2>
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Anonymized bed codes stay visible by default; reveal patient names only when needed for bedside care.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setRevealNames(v => !v)}
+                  className={`px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
+                    revealNames
+                      ? 'bg-teal-600 text-white border-teal-500 shadow-sm'
+                      : 'bg-slate-900 text-slate-100 border-slate-700 hover:bg-slate-800'
+                  }`}
+                >
+                  {revealNames ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                  <span>{revealNames ? 'Privacy: Names Revealed' : 'Privacy: Bed IDs Only'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setAudioMuted(m => !m)}
+                  className="px-3 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 flex items-center gap-1.5"
+                >
+                  {audioMuted ? <VolumeX className="w-3.5 h-3.5 text-slate-400" /> : <Volume2 className="w-3.5 h-3.5 text-teal-600" />}
+                  <span>{audioMuted ? 'Alerts Muted' : 'Chime On'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onTriggerAnomaly?.('B-102', true)}
+                  className="px-3.5 py-2 rounded-xl text-xs font-black bg-rose-600 hover:bg-rose-500 text-white shadow-md flex items-center gap-1.5 transition"
+                >
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  <span>Trigger B-102 Distress</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onTriggerAnomaly?.('B-102', false)}
+                  className="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm flex items-center gap-1.5 transition"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Stabilize All</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              {/* Left 8 Cols: 6-Bed Smart Ward Matrix */}
+              <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                {wardTelemetry.length === 0 ? (
+                  <div className="sm:col-span-2 xl:col-span-3 p-8 rounded-3xl bg-white/80 border border-slate-200 text-center text-sm text-slate-500 font-semibold">
+                    Connecting to live ward telemetry stream...
+                  </div>
+                ) : (
+                  wardTelemetry.map(bed => {
+                    const isCritical = bed.riskLevel === 'critical' || bed.news2Score >= 5;
+                    const isWatch = !isCritical && (bed.riskLevel === 'watch' || bed.news2Score >= 3);
+                    const ringClass = isCritical
+                      ? 'border-rose-500 bg-rose-50/95 ring-2 ring-rose-400/50 shadow-lg shadow-rose-500/15'
+                      : isWatch
+                        ? 'border-amber-400 bg-amber-50/90 shadow-md'
+                        : 'border-emerald-200 bg-white/95 shadow-sm';
+                    return (
+                      <div key={bed.bedCode} className={`rounded-3xl p-4 border-2 transition-all space-y-3 ${ringClass}`}>
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-base font-black text-slate-900">{bed.bedCode}</span>
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-900/5 text-slate-600">
+                                {bed.wardName}
+                              </span>
+                            </div>
+                            <div className="text-xs font-bold mt-1 text-slate-700">
+                              {revealNames ? `${bed.patientName} (${bed.patientMrin})` : `Privacy Mode • ${bed.bedCode}`}
+                            </div>
+                          </div>
+                          <span
+                            className={`px-2.5 py-1 rounded-xl text-[11px] font-black uppercase ${
+                              isCritical
+                                ? 'bg-rose-600 text-white animate-pulse'
+                                : isWatch
+                                  ? 'bg-amber-500 text-slate-950'
+                                  : 'bg-emerald-600 text-white'
+                            }`}
+                          >
+                            NEWS2 {bed.news2Score}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 text-xs">
+                          <div className="p-2.5 rounded-2xl bg-slate-900/5">
+                            <span className="text-[10px] font-bold text-slate-500 block">Heart Rate</span>
+                            <span className={`font-black text-sm ${bed.heartRate >= 120 ? 'text-rose-700' : 'text-slate-900'}`}>
+                              {bed.heartRate} bpm
+                            </span>
+                          </div>
+                          <div className="p-2.5 rounded-2xl bg-slate-900/5">
+                            <span className="text-[10px] font-bold text-slate-500 block">SpO2</span>
+                            <span className={`font-black text-sm ${bed.spo2 <= 91 ? 'text-rose-700' : 'text-slate-900'}`}>
+                              {bed.spo2}%
+                            </span>
+                          </div>
+                          <div className="p-2.5 rounded-2xl bg-slate-900/5">
+                            <span className="text-[10px] font-bold text-slate-500 block">BP (mmHg)</span>
+                            <span className="font-black text-sm text-slate-900">
+                              {bed.bpSystolic}/{bed.bpDiastolic}
+                            </span>
+                          </div>
+                          <div className="p-2.5 rounded-2xl bg-slate-900/5">
+                            <span className="text-[10px] font-bold text-slate-500 block">Temp / RR</span>
+                            <span className="font-black text-sm text-slate-900">
+                              {bed.tempF}°F • {bed.respRate}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between pt-1 border-t border-slate-200/70 text-[11px]">
+                          <span className="text-slate-500 font-semibold">
+                            Updated {Number.isNaN(Date.parse(bed.recordedAt))
+                              ? bed.recordedAt
+                              : new Date(bed.recordedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                          </span>
+                          {onTriggerAnomaly && (
+                            <button
+                              type="button"
+                              onClick={() => onTriggerAnomaly(bed.bedCode, !isCritical)}
+                              className={`font-extrabold px-2.5 py-1 rounded-lg transition ${
+                                isCritical
+                                  ? 'bg-emerald-600 text-white hover:bg-emerald-500'
+                                  : 'bg-rose-100 text-rose-700 hover:bg-rose-200'
+                              }`}
+                            >
+                              {isCritical ? 'Stabilize Bed' : 'Simulate Alert'}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Right 4 Cols: Live Task & Bedside Request Queue */}
+              <div className="lg:col-span-4 glass-card rounded-3xl p-5 border border-white/80 shadow-lg space-y-4 h-fit">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <BellRing className="w-4 h-4 text-rose-500" />
+                    <h3 className="text-sm font-black text-[#176B65]">Live Nurse Alert &amp; Task Queue</h3>
+                  </div>
+                  <span className="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-extrabold">
+                    {openWardAlerts.length} Open
+                  </span>
+                </div>
+
+                {openWardAlerts.length === 0 ? (
+                  <div className="p-6 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-center space-y-1">
+                    <CheckCircle2 className="w-6 h-6 text-emerald-600 mx-auto" />
+                    <p className="text-xs font-extrabold text-emerald-900">All Smart Ward Beds Nominal</p>
+                    <p className="text-[11px] text-emerald-700">No pending bedside requests or NEWS2 escalation alerts.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+                    {openWardAlerts.map(alert => {
+                      const parsedMs = Number.isFinite(alert.createdMs) && alert.createdMs > 0
+                        ? alert.createdMs
+                        : Date.parse(alert.createdAt);
+                      const elapsedSec = Number.isFinite(parsedMs)
+                        ? Math.max(0, Math.round((nowMs - parsedMs) / 1000))
+                        : 0;
+                      return (
+                        <div
+                          key={alert.id}
+                          className={`p-3.5 rounded-2xl border space-y-2 ${
+                            alert.priority === 'critical'
+                              ? 'bg-rose-50 border-rose-300'
+                              : 'bg-amber-50/80 border-amber-200'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono text-xs font-black text-slate-900">
+                              {alert.bedCode}{revealNames && alert.patientName ? ` • ${alert.patientName}` : ''}
+                            </span>
+                            <span className="text-[11px] font-mono font-bold text-rose-700">{elapsedSec}s elapsed</span>
+                          </div>
+                          <p className="text-xs font-semibold text-slate-800">{alert.note}</p>
+                          <div className="flex items-center justify-between gap-2 pt-1">
+                            <span className="text-[10px] uppercase font-extrabold px-2 py-0.5 rounded bg-white text-slate-700 border border-slate-200">
+                              {alert.category.replace('_', ' ')}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => onResolveAlert?.(alert.id)}
+                              className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white text-[11px] font-black transition"
+                            >
+                              Mark Resolved
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {resolvedWardAlerts.length > 0 && (
+                  <div className="pt-3 border-t border-slate-200/70 space-y-2">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block">
+                      Recent SLA Response Times
+                    </span>
+                    {resolvedWardAlerts.map(item => (
+                      <div key={item.id} className="flex items-center justify-between text-[11px] px-2.5 py-1.5 rounded-xl bg-slate-100/80 text-slate-600">
+                        <span className="font-bold truncate">{item.bedCode} • {item.category.replace('_', ' ')}</span>
+                        <span className="font-mono font-black text-emerald-700 shrink-0">
+                          {item.responseSeconds != null ? `${item.responseSeconds}s` : 'Done'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ======================================================== */}
+        {/* TAB 2: VITALS INTAKE & VALERIAN AI TRIAGE                */}
         {/* ======================================================== */}
         {activeTab === 'triage' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -940,6 +1294,20 @@ export function AssistantPortal({
 
         </div>
       </div>
+
+      <Dock
+        style={{ position: 'fixed', bottom: 14, left: 'calc(50% + 32px)' }}
+        baseItemSize={42}
+        magnification={58}
+        panelHeight={54}
+        items={[
+          { icon: <BedDouble className="w-5 h-5 text-teal-400" />, label: 'Smart Ward', active: activeTab === 'ward', badge: criticalBedsCount || undefined, onClick: () => setActiveTab('ward') },
+          { icon: <HeartPulse className="w-5 h-5 text-emerald-400" />, label: 'Vitals & Routing', active: activeTab === 'triage', badge: triageQueue.length, onClick: () => setActiveTab('triage') },
+          { icon: <FileText className="w-5 h-5 text-cyan-400" />, label: 'SBAR Handover', active: activeTab === 'sbar', onClick: () => setActiveTab('sbar') },
+          { separator: true },
+          { icon: <Lock className="w-5 h-5 text-rose-300" />, label: 'Lock Station', onClick: lock }
+        ]}
+      />
     </div>
   );
 }

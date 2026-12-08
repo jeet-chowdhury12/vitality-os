@@ -5,6 +5,7 @@ import {
   Layers, Map as MapIcon
 } from 'lucide-react';
 import { OpenStreetMapViewer, MapMarkerItem, MapRouteItem } from '../common/OpenStreetMapViewer';
+import { showToast } from '../common/AppToast';
 
 interface AmbulanceRouteOptimizerModalProps {
   isOpen: boolean;
@@ -339,7 +340,7 @@ export function AmbulanceRouteOptimizerModal({
               </div>
 
               <button
-                onClick={() => alert(`Ambulance Green Corridor locked! ETA: ${selectedRoute.aiOptimizedEtaMin}m to ${hospitalTarget}.`)}
+                onClick={() => showToast(`Ambulance Green Corridor locked! ETA: ${selectedRoute.aiOptimizedEtaMin}m to ${hospitalTarget}.`)}
                 className="w-full py-3 rounded-xl bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 font-bold text-xs text-white shadow-lg shadow-rose-950 flex items-center justify-center gap-2 transition-all"
               >
                 <Zap className="w-4 h-4" />

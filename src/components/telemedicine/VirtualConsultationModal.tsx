@@ -3,6 +3,7 @@ import {
   X, Video, VideoOff, Mic, MicOff, PhoneOff, Phone, 
   Stethoscope, FileText, Send, CheckCircle2, ShieldCheck, Heart, Sparkles
 } from 'lucide-react';
+import { showToast } from '../common/AppToast';
 
 interface VirtualConsultationModalProps {
   isOpen: boolean;
@@ -149,7 +150,7 @@ export function VirtualConsultationModal({
               />
 
               <button
-                onClick={() => alert('Electronic e-Prescription signed and dispatched to patient mobile portal!')}
+                onClick={() => showToast('Electronic e-Prescription signed and dispatched to patient mobile portal!')}
                 className="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 font-bold text-xs text-white shadow flex items-center justify-center gap-2 transition"
               >
                 <FileText className="w-4 h-4" />

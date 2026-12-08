@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { CreditCard } from '../reactbits/CreditCard';
 import confetti from 'canvas-confetti';
+import { showToast } from './AppToast';
 
 export interface PaymentItem {
   id: string;
@@ -58,7 +59,7 @@ export const HospitalPaymentModal: React.FC<HospitalPaymentModalProps> = ({
   // Connect Physical ESP32 Hardware via Web Serial API
   const handleConnectEsp32Serial = async () => {
     if (!('serial' in navigator)) {
-      alert('Web Serial API is available in Chrome, Edge, and Opera. Connect your ESP32 over USB or Bluetooth COM port, or tap the button below to test!');
+      showToast('Web Serial API is available in Chrome, Edge, and Opera. Connect your ESP32 over USB or Bluetooth COM port, or tap the button below to test!');
       return;
     }
     try {

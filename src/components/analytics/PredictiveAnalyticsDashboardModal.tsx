@@ -3,6 +3,7 @@ import {
   X, TrendingUp, BarChart3, Users, Bed, AlertTriangle, 
   CheckCircle2, Sparkles, Calendar, Activity, ArrowRight, ShieldAlert
 } from 'lucide-react';
+import { showToast } from '../common/AppToast';
 
 interface PredictiveAnalyticsDashboardModalProps {
   isOpen: boolean;
@@ -199,7 +200,7 @@ export function PredictiveAnalyticsDashboardModal({
                 </p>
               </div>
               <button
-                onClick={() => alert('Hospital Resource Rebalancing plan transmitted to Medical Superintendent & Nursing Director!')}
+                onClick={() => showToast('Hospital Resource Rebalancing plan transmitted to Medical Superintendent & Nursing Director!')}
                 className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs shadow shrink-0 transition"
               >
                 Approve Resource Shift

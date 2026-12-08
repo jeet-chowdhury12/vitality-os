@@ -3,6 +3,7 @@ import {
   X, Mic, MicOff, Heart, Zap, Clock, ShieldAlert, CheckCircle2, 
   FileText, Download, Play, Pause, RotateCcw, AlertTriangle, Sparkles, Volume2
 } from 'lucide-react';
+import { showToast } from '../common/AppToast';
 
 interface CodeBlueCopilotModalProps {
   isOpen: boolean;
@@ -367,7 +368,7 @@ export function CodeBlueCopilotModal({
           <div className="flex items-center gap-2">
             <button
               onClick={() => {
-                alert('Utstein Resuscitation Summary PDF generated and archived to patient electronic record!');
+                showToast('Utstein Resuscitation Summary PDF generated and archived to patient electronic record!');
               }}
               className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-teal-300 font-bold flex items-center gap-1.5 transition-colors"
             >

@@ -1,14 +1,21 @@
 import React, { useState, useMemo } from 'react';
 import { 
-  Activity, ShieldAlert, Users, Server, Clock, 
-  Bed, CheckCircle2, AlertTriangle, ArrowRight, Zap,
-  BarChart3, Wifi, Database, RefreshCw, Cpu, UserPlus,
-  X, Search, Droplet, Wind, HeartPulse, Gauge, BatteryCharging,
-  Sliders, Shield, Siren, AlertCircle, Wrench, Check, Filter
+  ShieldAlert, Server, Bed, CheckCircle2, AlertTriangle, ArrowRight,
+  Wind, HeartPulse, Siren, Lock, X
 } from 'lucide-react';
-import { HospitalBed, AuditLogItem, INITIAL_AUDIT_LOGS } from '../../data/hospitalStore';
+import { HospitalBed } from '../../data/hospitalStore';
+import { OtSuiteCase, ClinicalIncidentItem } from '../../services/hospitalApi';
 import { PatientRecord } from '../../data/patientsDatabase';
 import GradientBlinds from '../reactbits/GradientBlinds';
+import BorderGlow from '../reactbits/BorderGlow';
+import Dock from '../reactbits/Dock';
+import { SectorAccessGate, SectorStaffProfile, useSectorAuth } from '../common/SectorAccessGate';
+import { showToast } from '../common/AppToast';
+
+const OPS_STAFF: SectorStaffProfile[] = [
+  { id: 'ops-01', name: 'Engr. Tariq Mahmud', title: 'Hospital Operations & Biomedical Lead', station: 'Operations Desk', badgeId: 'OPS-501', initials: 'TM', accent: 'from-amber-500 to-orange-600' },
+  { id: 'ops-02', name: 'Sr. Fahmida Khatun', title: 'Ward, OT & Safety Coordinator', station: 'Bed & OT Control', badgeId: 'ICU-209', initials: 'FK', accent: 'from-teal-500 to-amber-500' }
+];
 
 interface MaintenancePortalProps {
   beds: HospitalBed[];
@@ -16,380 +23,69 @@ interface MaintenancePortalProps {
   onAdmitPatientToBed: (bedId: string, patient: PatientRecord, diagnosis: string, oxygenMode: HospitalBed['oxygenMode']) => void;
   onDischargeBed: (bedId: string) => void;
   onNavigateToHub: () => void;
+  initialTab?: 'beds' | 'ot' | 'incidents' | 'codes';
+  otCases?: OtSuiteCase[];
+  incidents?: ClinicalIncidentItem[];
+  onSaveOtCase?: (item: OtSuiteCase) => void;
+  onSaveIncident?: (item: ClinicalIncidentItem) => void;
 }
 
-export interface HospitalEquipmentItem {
-  id: string;
-  name: string;
-  category: 
-    | 'Oxygen & Gas Pipelines'
-    | 'Power & Diesel Gensets'
-    | 'HVAC & Vacuum Pumps'
-    | 'CSSD & Autoclaves'
-    | 'Ventilators & Critical Care'
-    | 'Dialysis & Surgical Plant'
-    | 'Radiology & Biomedical Imaging';
-  model: string;
-  maker: string;
-  location: string;
-  status: 'Operational' | 'Standby' | 'Running Cycle' | 'Maintenance Due';
-  primaryMetric: string;
-  secondaryMetric: string;
-  operatingHours: number;
-  nextPpmDate: string;
-}
+export const INITIAL_OT_CASES: OtSuiteCase[] = [
+  {
+    id: 'OT-101',
+    theatre: 'OT Suite 1 • Cardiac & Vascular',
+    procedure: 'Coronary Angiogram & Stent Placement',
+    surgeon: 'Dr. Marcus Vance',
+    patientName: 'Arthur Pendelton',
+    patientMrin: 'MRIN-89210',
+    scheduledTime: '09:30 AM',
+    stage: 'In Surgery',
+    whoChecklistSigned: true
+  },
+  {
+    id: 'OT-102',
+    theatre: 'OT Suite 2 • General & Urology',
+    procedure: 'TURP Endoscopic Prostate Resection',
+    surgeon: 'Dr. Saifur Rahman',
+    patientName: 'Abul Kalam Azad',
+    patientMrin: 'MRIN-50109',
+    scheduledTime: '11:45 AM',
+    stage: 'Preparing',
+    whoChecklistSigned: true
+  },
+  {
+    id: 'OT-103',
+    theatre: 'OT Suite 3 • Obstetrics & Emergency',
+    procedure: 'Elective Lower Segment Cesarean Standby',
+    surgeon: 'Dr. Farzana Yasmin',
+    patientName: 'Sadia Afrin',
+    patientMrin: 'MRIN-50107',
+    scheduledTime: '02:00 PM',
+    stage: 'Ready',
+    whoChecklistSigned: false
+  }
+];
 
-const UNIFIED_MACHINERY_CATALOG: HospitalEquipmentItem[] = [
-  // 1. Oxygen & Gas Pipelines
+export const INITIAL_INCIDENTS: ClinicalIncidentItem[] = [
   {
-    id: 'EQ-O2-01',
-    name: 'Cryogenic Bulk LMO Tank (10,000L)',
-    category: 'Oxygen & Gas Pipelines',
-    model: 'Chart Cryo 10K High-Pressure Vacuum Insulated',
-    maker: 'Chart Industries',
-    location: 'Cryogenic Central Gas Yard (Rear Zone)',
-    status: 'Operational',
-    primaryMetric: '84.2% Bulk Tank Volume (8,420 Liters)',
-    secondaryMetric: 'Pipeline Header Pressure: 4.2 bar (Safe 4.0 - 4.5)',
-    operatingHours: 14820,
-    nextPpmDate: '15 Dec 2026'
+    id: 'INC-204',
+    title: 'Ward 3 bedside rail latch loose on Bed B-14',
+    department: 'General Ward • Nursing',
+    severity: 'Moderate',
+    reportedBy: 'Sr. Nurse Farzana',
+    reportedAt: '08:15 AM',
+    status: 'Investigating',
+    notes: 'Patient moved to adjacent sanitized bed; biomedical carpenter notified.'
   },
   {
-    id: 'EQ-O2-02',
-    name: 'Vacuum Insulated Evaporator (VIE) Bank',
-    category: 'Oxygen & Gas Pipelines',
-    model: 'Air Liquide VIE-Dual Manifold 500Nm3/h',
-    maker: 'Air Liquide Healthcare',
-    location: 'Central Manifold Room 1',
-    status: 'Operational',
-    primaryMetric: '99.5% Medical Grade O2 Purity',
-    secondaryMetric: 'Vaporizer Frost Level: Normal • Flow: 142 Nm3/h',
-    operatingHours: 9240,
-    nextPpmDate: '02 Jan 2027'
-  },
-  {
-    id: 'EQ-O2-03',
-    name: 'Medical Vacuum Pump Station (Triplex)',
-    category: 'Oxygen & Gas Pipelines',
-    model: 'Busch Mink MM 1202 AV Medical Vacuum',
-    maker: 'Busch Vacuum Solutions',
-    location: 'Basement Plant Room B-2',
-    status: 'Operational',
-    primaryMetric: '-0.85 bar Negative Vacuum Gauge',
-    secondaryMetric: 'Pumps 1 & 2 Running • Pump 3 on Auto-Standby',
-    operatingHours: 18450,
-    nextPpmDate: '28 Nov 2026'
-  },
-  {
-    id: 'EQ-O2-04',
-    name: 'Medical Air Compressor Station (Duplex)',
-    category: 'Oxygen & Gas Pipelines',
-    model: 'Atlas Copco LFx Medical Oil-Free Scroll',
-    maker: 'Atlas Copco',
-    location: 'Basement Plant Room B-2',
-    status: 'Operational',
-    primaryMetric: '4.0 bar Delivery • Dewpoint -42°C',
-    secondaryMetric: 'Air Quality: ISO 7396-1 Certified Pure Breathable',
-    operatingHours: 11200,
-    nextPpmDate: '10 Jan 2027'
-  },
-
-  // 2. Power & Diesel Gensets
-  {
-    id: 'EQ-PWR-01',
-    name: 'Cummins 1500 kVA Backup Diesel Generator #1',
-    category: 'Power & Diesel Gensets',
-    model: 'Cummins QSK50-G4 Silent Enclosed Genset',
-    maker: 'Cummins Power Generation',
-    location: 'Exterior Generator Enclosure Gen-Bay 1',
-    status: 'Standby',
-    primaryMetric: '415V 3-Phase • 50 Hz • 1,500 kVA Ready',
-    secondaryMetric: 'Base Tank Diesel: 3,240 Liters (88% Full)',
-    operatingHours: 420,
-    nextPpmDate: '05 Dec 2026'
-  },
-  {
-    id: 'EQ-PWR-02',
-    name: 'Perkins 1250 kVA Backup Diesel Generator #2',
-    category: 'Power & Diesel Gensets',
-    model: 'Perkins 4012-46TWG2A Industrial Diesel',
-    maker: 'Perkins Engines Ltd',
-    location: 'Exterior Generator Enclosure Gen-Bay 2',
-    status: 'Standby',
-    primaryMetric: '415V 3-Phase • 50 Hz • 1,250 kVA Ready',
-    secondaryMetric: 'Base Tank Diesel: 2,850 Liters (85% Full)',
-    operatingHours: 380,
-    nextPpmDate: '18 Dec 2026'
-  },
-  {
-    id: 'EQ-PWR-03',
-    name: 'Hospital Automatic Transfer Switch (ATS)',
-    category: 'Power & Diesel Gensets',
-    model: 'Schneider Electric Masterpact MTZ ATS Dual-Line',
-    maker: 'Schneider Electric',
-    location: 'Main Substation Room S-1',
-    status: 'Operational',
-    primaryMetric: 'DESCO Grid Active • 0.38s Auto-Failover Ceiling',
-    secondaryMetric: 'Harmonic Distortion: 1.8% THD • Power Factor: 0.98',
-    operatingHours: 26200,
-    nextPpmDate: '20 Jan 2027'
-  },
-  {
-    id: 'EQ-PWR-04',
-    name: 'Central Critical Care UPS Battery Bank',
-    category: 'Power & Diesel Gensets',
-    model: 'APC Symmetra PX 500kVA Modular UPS',
-    maker: 'Schneider APC',
-    location: 'UPS Battery Room U-1',
-    status: 'Operational',
-    primaryMetric: '100% Charged • 52 min Full ICU/OT Autonomy',
-    secondaryMetric: 'VRLA Battery Health: 99.2% • Float Voltage: 540V',
-    operatingHours: 19400,
-    nextPpmDate: '12 Dec 2026'
-  },
-
-  // 3. HVAC & Vacuum Pumps
-  {
-    id: 'EQ-HVAC-01',
-    name: 'Infectious Negative Pressure AHU-01',
-    category: 'HVAC & Vacuum Pumps',
-    model: 'Carrier WeatherMaker 39M Air Handling Unit',
-    maker: 'Carrier Corporation',
-    location: 'Isolation Ward 3 (Rooms 301-304)',
-    status: 'Operational',
-    primaryMetric: '-18.5 Pa Differential Negative Pressure',
-    secondaryMetric: 'HEPA H14 Filtration (99.995%) • 18 Air Changes/hr',
-    operatingHours: 15400,
-    nextPpmDate: '08 Dec 2026'
-  },
-  {
-    id: 'EQ-HVAC-02',
-    name: 'Severe Airborne Pathogen Isolation AHU-02',
-    category: 'HVAC & Vacuum Pumps',
-    model: 'Daikin Modular Air Handler D-AHU Series',
-    maker: 'Daikin Applied',
-    location: 'Isolation Ward 4 (Negative Anteroom)',
-    status: 'Operational',
-    primaryMetric: '-22.0 Pa Differential Negative Pressure',
-    secondaryMetric: 'UVGI Germicidal UV-C Core Active • 24 ACH',
-    operatingHours: 12800,
-    nextPpmDate: '14 Dec 2026'
-  },
-  {
-    id: 'EQ-HVAC-03',
-    name: 'Cardiac Surgical OT-1 Positive Laminar AHU',
-    category: 'HVAC & Vacuum Pumps',
-    model: 'Trox Laminar Clean Air Ceiling Diffuser Unit',
-    maker: 'Trox GmbH',
-    location: 'Main Surgical Complex Suite 1',
-    status: 'Operational',
-    primaryMetric: '+25.0 Pa Positive Pressure Sterile Seal',
-    secondaryMetric: 'ISO Class 5 Ultra-Clean Airflow • Velocity: 0.38 m/s',
-    operatingHours: 8900,
-    nextPpmDate: '22 Dec 2026'
-  },
-
-  // 4. CSSD & Autoclaves
-  {
-    id: 'EQ-CSSD-01',
-    name: 'Getinge Double-Door Steam Autoclave #1',
-    category: 'CSSD & Autoclaves',
-    model: 'Getinge GSS67H High-Capacity Steam Sterilizer',
-    maker: 'Getinge AB',
-    location: 'CSSD Sterile Processing Area (Clean Side)',
-    status: 'Operational',
-    primaryMetric: '134.0°C • 2.2 bar Saturated Steam Chamber',
-    secondaryMetric: 'Cycle #4,412 Completed • Bowie-Dick Test: PASS',
-    operatingHours: 7200,
-    nextPpmDate: '10 Dec 2026'
-  },
-  {
-    id: 'EQ-CSSD-02',
-    name: 'Tuttnauer Steam Sterilizer #2',
-    category: 'CSSD & Autoclaves',
-    model: 'Tuttnauer 5596 Large Hospital Autoclave',
-    maker: 'Tuttnauer Medical',
-    location: 'CSSD Processing Room 2',
-    status: 'Running Cycle',
-    primaryMetric: 'Sterilization Phase: 134°C (18 min remaining)',
-    secondaryMetric: 'Cycle #3,189 in Progress • Vacuum Pulsing 3/3',
-    operatingHours: 5400,
-    nextPpmDate: '27 Dec 2026'
-  },
-  {
-    id: 'EQ-CSSD-03',
-    name: 'Sterrad 100NX Hydrogen Peroxide Plasma Sterilizer',
-    category: 'CSSD & Autoclaves',
-    model: 'Sterrad 100NX with ALLClear Technology',
-    maker: 'Advanced Sterilization Products (ASP)',
-    location: 'CSSD Endoscopic & Optical Sterilizing Bay',
-    status: 'Operational',
-    primaryMetric: 'Low-Temp H2O2 Vapor Plasma (45°C - 50°C)',
-    secondaryMetric: 'Vapor Cassette: 82% Remaining • Standard Cycle: Ready',
-    operatingHours: 4100,
-    nextPpmDate: '04 Jan 2027'
-  },
-  {
-    id: 'EQ-CSSD-04',
-    name: 'Getinge Automated Washer-Disinfector',
-    category: 'CSSD & Autoclaves',
-    model: 'Getinge 8668 Multi-Chamber Instrument Washer',
-    maker: 'Getinge AB',
-    location: 'CSSD Decontamination Wash Bay (Dirty Side)',
-    status: 'Operational',
-    primaryMetric: 'Thermal Disinfection A0: 3,000 (93°C for 10 min)',
-    secondaryMetric: 'Ultrasonic Cavitation & Alkaline Wash Active',
-    operatingHours: 6150,
-    nextPpmDate: '15 Jan 2027'
-  },
-
-  // 5. Life Support Ventilators & Infusion
-  {
-    id: 'EQ-VENT-01',
-    name: 'Hamilton-G5 Intelligent ICU Ventilator',
-    category: 'Ventilators & Critical Care',
-    model: 'Hamilton-G5 High-End Mechanical Ventilator',
-    maker: 'Hamilton Medical',
-    location: 'Intensive Care Unit (ICU-02)',
-    status: 'Operational',
-    primaryMetric: 'ASV Closed-Loop • Tidal Vol: 460 mL • PEEP: 8',
-    secondaryMetric: 'FiO2: 45% • Peak Pressure: 22 cmH2O • EtCO2: 36',
-    operatingHours: 6800,
-    nextPpmDate: '11 Dec 2026'
-  },
-  {
-    id: 'EQ-VENT-02',
-    name: 'Maquet Servo-u Advanced Adult Ventilator',
-    category: 'Ventilators & Critical Care',
-    model: 'Getinge Maquet Servo-u with NAVA Module',
-    maker: 'Maquet Critical Care',
-    location: 'Coronary Care Unit (CCU-01)',
-    status: 'Operational',
-    primaryMetric: 'NAVA Diaphragmatic Trigger • Edi Peak: 14 μV',
-    secondaryMetric: 'FiO2: 40% • RR: 16 bpm • O2 Sensor: Calibrated',
-    operatingHours: 5200,
-    nextPpmDate: '19 Dec 2026'
-  },
-  {
-    id: 'EQ-VENT-03',
-    name: 'Draeger Babylog VN500 Neonatal Ventilator',
-    category: 'Ventilators & Critical Care',
-    model: 'Draeger Babylog VN500 High-Frequency Oscillator',
-    maker: 'Draeger Medical',
-    location: 'Neonatal ICU (NICU-04)',
-    status: 'Operational',
-    primaryMetric: 'High-Frequency Oscillation (10 Hz) • Mean Paw: 12',
-    secondaryMetric: 'VG Active • Tidal Vol: 4.2 mL • Safe Neonatal Limits',
-    operatingHours: 4900,
-    nextPpmDate: '26 Dec 2026'
-  },
-  {
-    id: 'EQ-VENT-04',
-    name: 'B. Braun Perfusor Space Syringe Infusion Bank (12-ch)',
-    category: 'Ventilators & Critical Care',
-    model: 'B. Braun Space Infusion Station with DoseGuard',
-    maker: 'B. Braun Melsungen AG',
-    location: 'Intensive Care Unit (ICU-01)',
-    status: 'Operational',
-    primaryMetric: '12 Channels Online • Infusing Norepinephrine 0.08 mcg/kg',
-    secondaryMetric: 'Dose Error Reduction System (DERS): Active & Guarded',
-    operatingHours: 8100,
-    nextPpmDate: '30 Dec 2026'
-  },
-  {
-    id: 'EQ-VENT-05',
-    name: 'Philips HeartStart XL+ Biphasic Defibrillator',
-    category: 'Ventilators & Critical Care',
-    model: 'Philips HeartStart XL+ Monitor / Defibrillator',
-    maker: 'Philips Healthcare',
-    location: 'Emergency Resuscitation Crash Cart 1',
-    status: 'Operational',
-    primaryMetric: '200J SMART Biphasic • Daily 30J Auto-Test: PASS',
-    secondaryMetric: 'Pacing Ready • Battery Capacity: 100% • SpO2 Linked',
-    operatingHours: 2400,
-    nextPpmDate: '06 Jan 2027'
-  },
-
-  // 6. Dialysis & Surgical Plant
-  {
-    id: 'EQ-DIA-01',
-    name: 'Fresenius 5008S CorDiax Hemodialysis Console #1',
-    category: 'Dialysis & Surgical Plant',
-    model: 'Fresenius 5008S High-Volume Hemodiafiltration',
-    maker: 'Fresenius Medical Care',
-    location: 'Hemodialysis Unit (Bed D-1)',
-    status: 'Running Cycle',
-    primaryMetric: 'Blood Pump Flow: 480 mL/min • Kt/V Index: 1.44',
-    secondaryMetric: 'Online HDF Substitution Vol: 22.4 Liters • TMP: 120',
-    operatingHours: 8900,
-    nextPpmDate: '15 Dec 2026'
-  },
-  {
-    id: 'EQ-DIA-02',
-    name: 'Central Reverse Osmosis (RO) Medical Water Plant',
-    category: 'Dialysis & Surgical Plant',
-    model: 'DWA ultraPURE Dual-Pass RO Water Treatment',
-    maker: 'DWA Water Treatment',
-    location: 'Dialysis Water Plant Room W-1',
-    status: 'Operational',
-    primaryMetric: 'Conductivity: 0.048 μS/cm (AAMI Standards < 10)',
-    secondaryMetric: 'Endotoxin Level: < 0.03 EU/mL • Permeate Flow: 1,800 L/h',
-    operatingHours: 14200,
-    nextPpmDate: '02 Dec 2026'
-  },
-  {
-    id: 'EQ-DIA-03',
-    name: 'GE Carestation 650 Anesthesia Workstation',
-    category: 'Dialysis & Surgical Plant',
-    model: 'GE Healthcare Carestation 650 with Sevotec 7',
-    maker: 'GE Healthcare',
-    location: 'Main Operating Theater OT-2',
-    status: 'Operational',
-    primaryMetric: 'Sevoflurane Vaporizer: Calibrated • Circle Absorber: Fresh',
-    secondaryMetric: 'Pipeline O2/N2O/Air Pressure: 4.1 bar • Leak Check: PASS',
-    operatingHours: 6200,
-    nextPpmDate: '23 Dec 2026'
-  },
-
-  // 7. Radiology & Biomedical Imaging
-  {
-    id: 'EQ-RAD-01',
-    name: 'Siemens SOMATOM Force 128-Slice Dual Source CT',
-    category: 'Radiology & Biomedical Imaging',
-    model: 'SOMATOM Force Dual-Source 2x192 Slice Ultra CT',
-    maker: 'Siemens Healthineers',
-    location: 'Radiology & Advanced Imaging Bay CT-1',
-    status: 'Operational',
-    primaryMetric: 'Vectron X-Ray Tube Temp: 46°C (Safe < 75°C)',
-    secondaryMetric: 'Detector Temp: 38.2°C • Rotation Speed: 0.25s • Ready',
-    operatingHours: 7800,
-    nextPpmDate: '17 Dec 2026'
-  },
-  {
-    id: 'EQ-RAD-02',
-    name: 'GE SIGNA Premier 3.0T Superconducting MRI',
-    category: 'Radiology & Biomedical Imaging',
-    model: 'SIGNA Premier 70cm Bore 3.0 Tesla Clinical MRI',
-    maker: 'GE Healthcare',
-    location: 'MRI Suite Room M-1 (RF Shielded Cage)',
-    status: 'Operational',
-    primaryMetric: 'Liquid Helium Level: 88.6% • Coldhead Temp: 4.18 K',
-    secondaryMetric: 'Superconducting Magnet Field: 3.002 Tesla • Chiller: Normal',
-    operatingHours: 11400,
-    nextPpmDate: '29 Dec 2026'
-  },
-  {
-    id: 'EQ-RAD-03',
-    name: 'Philips Azurion 7 Biplane Cardiac Cath Lab C-Arm',
-    category: 'Radiology & Biomedical Imaging',
-    model: 'Philips Azurion 7 B20/15 Interventional Suite',
-    maker: 'Philips Healthcare',
-    location: 'Cardiac Catheterization Suite Room 1',
-    status: 'Operational',
-    primaryMetric: 'Anode Heat Capacity: 22% • Image Chain: Calibrated',
-    secondaryMetric: 'Radiation Dose Index Monitoring (RDIM): DGHS Logged',
-    operatingHours: 5900,
-    nextPpmDate: '09 Jan 2027'
+    id: 'INC-205',
+    title: 'Near-miss lookalike ampoule flagged prior to IV draw',
+    department: 'Emergency Triage',
+    severity: 'High',
+    reportedBy: 'Md. Shahidul (PharmD)',
+    reportedAt: '09:02 AM',
+    status: 'Resolved',
+    notes: 'Tall-man lettering labels applied on crash cart drawer.'
   }
 ];
 
@@ -398,19 +94,126 @@ export function MaintenancePortal({
   patients,
   onAdmitPatientToBed,
   onDischargeBed,
-  onNavigateToHub
+  onNavigateToHub,
+  initialTab,
+  otCases: propOtCases,
+  incidents: propIncidents,
+  onSaveOtCase,
+  onSaveIncident
 }: MaintenancePortalProps) {
-  const [activeTab, setActiveTab] = useState<'beds' | 'machinery' | 'codes'>('beds');
+  const { authenticated, activeStaffName, unlock, lock } = useSectorAuth('maintenance');
+  const [activeTab, setActiveTab] = useState<'beds' | 'ot' | 'incidents' | 'codes'>(
+    initialTab || 'beds'
+  );
+
+  React.useEffect(() => {
+    if (initialTab) setActiveTab(initialTab);
+  }, [initialTab]);
+
+  // Operation Theatre (OT) & Incident schedule state (synced with SQLite when props wired)
+  const [localOtCases, setLocalOtCases] = useState<OtSuiteCase[]>(INITIAL_OT_CASES);
+  const otCases = propOtCases && propOtCases.length > 0 ? propOtCases : localOtCases;
+  const [newOtProcedure, setNewOtProcedure] = useState('');
+  const [newOtSurgeon, setNewOtSurgeon] = useState('Dr. Marcus Vance');
+  const [newOtTheatre, setNewOtTheatre] = useState('OT Suite 1 • Cardiac & Vascular');
+  const [newOtPatientMrin, setNewOtPatientMrin] = useState(patients[0]?.mrin || '');
+
+  const [localIncidents, setLocalIncidents] = useState<ClinicalIncidentItem[]>(INITIAL_INCIDENTS);
+  const incidents = propIncidents && propIncidents.length > 0 ? propIncidents : localIncidents;
+  const [incTitle, setIncTitle] = useState('');
+  const [incDept, setIncDept] = useState('Emergency & Wards');
+  const [incSeverity, setIncSeverity] = useState<ClinicalIncidentItem['severity']>('Moderate');
+  const [incNotes, setIncNotes] = useState('');
+
+  const handleAdvanceOtStage = (id: string) => {
+    const order: OtSuiteCase['stage'][] = ['Ready', 'Preparing', 'In Surgery', 'Recovery'];
+    const target = otCases.find(c => c.id === id);
+    if (!target) return;
+    const nextIdx = (order.indexOf(target.stage) + 1) % order.length;
+    const updated = { ...target, stage: order[nextIdx] };
+    if (onSaveOtCase) {
+      onSaveOtCase(updated);
+    } else {
+      setLocalOtCases(prev => prev.map(c => (c.id === id ? updated : c)));
+    }
+    showToast(`✓ ${updated.theatre}: ${updated.procedure} → ${updated.stage}`);
+  };
+
+  const handleToggleOtChecklist = (id: string) => {
+    const target = otCases.find(c => c.id === id);
+    if (!target) return;
+    const updated = { ...target, whoChecklistSigned: !target.whoChecklistSigned };
+    if (onSaveOtCase) {
+      onSaveOtCase(updated);
+    } else {
+      setLocalOtCases(prev => prev.map(c => (c.id === id ? updated : c)));
+    }
+  };
+
+  const handleAddOtCase = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newOtProcedure.trim()) return;
+    const p = patients.find(pt => pt.mrin === newOtPatientMrin) || patients[0];
+    const item: OtSuiteCase = {
+      id: `OT-${Math.floor(200 + Math.random() * 799)}`,
+      theatre: newOtTheatre,
+      procedure: newOtProcedure.trim(),
+      surgeon: newOtSurgeon,
+      patientName: p?.fullName || 'Walk-in Surgical Case',
+      patientMrin: p?.mrin || 'MRIN-89210',
+      scheduledTime: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      stage: 'Preparing',
+      whoChecklistSigned: false
+    };
+    if (onSaveOtCase) {
+      onSaveOtCase(item);
+    } else {
+      setLocalOtCases(prev => [item, ...prev]);
+    }
+    setNewOtProcedure('');
+    showToast(`✓ Added "${item.procedure}" to OT Schedule.`);
+  };
+
+  const handleLogIncident = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!incTitle.trim()) return;
+    const item: ClinicalIncidentItem = {
+      id: `INC-${Math.floor(300 + Math.random() * 699)}`,
+      title: incTitle.trim(),
+      department: incDept,
+      severity: incSeverity,
+      reportedBy: activeStaffName || 'Operations Lead',
+      reportedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      status: 'Open',
+      notes: incNotes.trim() || 'Logged for immediate review by duty supervisor.'
+    };
+    if (onSaveIncident) {
+      onSaveIncident(item);
+    } else {
+      setLocalIncidents(prev => [item, ...prev]);
+    }
+    setIncTitle('');
+    setIncNotes('');
+    showToast(`✓ Incident ${item.id} logged and saved.`);
+  };
+
+  const handleCycleIncidentStatus = (id: string) => {
+    const seq: ClinicalIncidentItem['status'][] = ['Open', 'Investigating', 'Resolved'];
+    const target = incidents.find(i => i.id === id);
+    if (!target) return;
+    const nextIdx = (seq.indexOf(target.status) + 1) % seq.length;
+    const updated = { ...target, status: seq[nextIdx] };
+    if (onSaveIncident) {
+      onSaveIncident(updated);
+    } else {
+      setLocalIncidents(prev => prev.map(inc => (inc.id === id ? updated : inc)));
+    }
+    showToast(`✓ Incident ${updated.id} status: ${updated.status}`);
+  };
   
   // Bed Matrix Filter
   const [selectedWard, setSelectedWard] = useState<string>('All');
   const [activeBedModal, setActiveBedModal] = useState<HospitalBed | null>(null);
-
-  // Machinery & Equipment Search and Filter
-  const [equipmentSearch, setEquipmentSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('All');
-  const [equipmentList, setEquipmentList] = useState<HospitalEquipmentItem[]>(UNIFIED_MACHINERY_CATALOG);
-  const [testedEquipmentId, setTestedEquipmentId] = useState<string | null>(null);
 
   // Admission modal form
   const [selectedPatientMrin, setSelectedPatientMrin] = useState(patients[0]?.mrin || '');
@@ -431,41 +234,6 @@ export function MaintenancePortal({
   const occupiedBeds = beds.filter(b => b.status === 'occupied').length;
   const availableBeds = totalBeds - occupiedBeds;
   const occupancyRate = Math.round((occupiedBeds / totalBeds) * 100);
-
-  // Filtered Machinery Catalog
-  const categories = [
-    'All',
-    'Oxygen & Gas Pipelines',
-    'Power & Diesel Gensets',
-    'HVAC & Vacuum Pumps',
-    'CSSD & Autoclaves',
-    'Ventilators & Critical Care',
-    'Dialysis & Surgical Plant',
-    'Radiology & Biomedical Imaging'
-  ];
-
-  const filteredEquipment = useMemo(() => {
-    return equipmentList.filter(item => {
-      const matchCat = selectedCategory === 'All' || item.category === selectedCategory;
-      const q = equipmentSearch.toLowerCase();
-      const matchQuery = 
-        item.name.toLowerCase().includes(q) ||
-        item.model.toLowerCase().includes(q) ||
-        item.location.toLowerCase().includes(q) ||
-        item.maker.toLowerCase().includes(q) ||
-        item.primaryMetric.toLowerCase().includes(q) ||
-        item.id.toLowerCase().includes(q);
-      return matchCat && matchQuery;
-    });
-  }, [equipmentList, selectedCategory, equipmentSearch]);
-
-  const handleRunSelfTest = (id: string) => {
-    setTestedEquipmentId(id);
-    setTimeout(() => {
-      setTestedEquipmentId(null);
-      alert(`✓ Diagnostics Passed: Self-test and sensor calibration completed for ${id}. Telemetry nominal.`);
-    }, 1500);
-  };
 
   const handleConfirmAdmission = (e: React.FormEvent) => {
     e.preventDefault();
@@ -488,42 +256,83 @@ export function MaintenancePortal({
     }, 7000);
   };
 
+  if (!authenticated) {
+    return (
+      <SectorAccessGate
+        sectorKey="maintenance"
+        sectorBadge="Vitality-OS • Admin App"
+        sectorTitle="Vitality Flow — Hospital Operations, OT & Safety"
+        sectorSubtitle="Manage hospital operations without delays: ward beds, Operation Theatre schedules, safety incidents, and facility equipment."
+        hueShift={35}
+        glowColor="38 90 52"
+        icon={<Server className="w-6 h-6" />}
+        staffProfiles={OPS_STAFF}
+        kpis={[
+          { label: 'Total Beds', value: totalBeds, sub: `${availableBeds} Available` },
+          { label: 'Operation Theatre', value: otCases.length, sub: 'Surgical suites' },
+          { label: 'Open Incidents', value: incidents.filter(i => i.status !== 'Resolved').length, sub: 'Safety tracking' },
+          { label: 'Emergency Protocols', value: 3, sub: 'Blue / Red / Amber' }
+        ]}
+        shortcuts={[
+          { id: 'beds', label: 'Ward Beds & Transfers (ADT)', badge: 'Beds' },
+          { id: 'ot', label: 'Operation Theatre (OT) Suites', badge: 'Surgery' },
+          { id: 'incidents', label: 'Incident Management System', badge: 'Safety' },
+          { id: 'codes', label: 'Emergency Code Alerts', badge: 'Codes' }
+        ]}
+        onUnlock={(staff, tab) => {
+          unlock(staff.name);
+          if (tab) setActiveTab(tab as any);
+        }}
+      />
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-[#080c14] text-slate-100 p-4 sm:p-6 lg:p-8 pb-24 font-['Plus_Jakarta_Sans',sans-serif] relative overflow-hidden">
+    <div className="min-h-screen bg-[#080c14] text-slate-100 p-4 sm:p-6 lg:p-8 pb-32 font-['Plus_Jakarta_Sans',sans-serif] relative overflow-hidden">
       {/* Background React Bits: GradientBlinds */}
       <div className="fixed inset-0 pointer-events-none opacity-25 z-0">
         <GradientBlinds gradientColors={['#f59e0b', '#0d9488']} angle={15} blindCount={14} glow={0.3} />
       </div>
       <div className="relative z-10">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-        <div>
-          <div className="flex items-center gap-3">
-            <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-2xl text-amber-400 shadow-lg">
-              <Server className="w-6 h-6" />
+      {/* Sleek BorderGlow Header */}
+      <BorderGlow backgroundColor="#0b1120" glowColor="38 90 52" borderRadius={20} glowIntensity={0.6} className="mb-8 p-4 sm:p-5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-slate-950 flex items-center justify-center shadow-lg">
+              <Server className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-[10px] font-mono font-bold tracking-widest text-amber-400 uppercase">
-                App 6 • Command Telemetry
-              </span>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">
-                Live Ward Matrix, Engineering Machinery &amp; Biomedical Plant
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                  Vitality Flow • {activeStaffName || 'Engr. Tariq Mahmud'}
+                </span>
+                <span className="text-[10px] text-emerald-400 font-semibold">{occupancyRate}% Beds Occupied</span>
+              </div>
+              <h1 className="text-xl sm:text-2xl font-black text-white mt-0.5">
+                Hospital Operations, Operation Theatre &amp; Safety
               </h1>
             </div>
           </div>
-          <p className="text-xs text-slate-400 mt-2 max-w-2xl leading-relaxed">
-            Real-time telemetry for hospital ward bed occupancy, cryogenic bulk LMO oxygen tanks, backup diesel generators, HVAC negative pressure isolation, CSSD autoclaves, ICU ventilators, dialysis water plants, and emergency code alarms.
-          </p>
-        </div>
 
-        <button
-          onClick={onNavigateToHub}
-          className="px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 hover:bg-slate-800 text-teal-300 font-bold text-xs flex items-center gap-2 self-start md:self-auto transition"
-        >
-          <span>Hub 8 Master Registry</span>
-          <ArrowRight className="w-4 h-4" />
-        </button>
-      </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={onNavigateToHub}
+              className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:bg-slate-800 text-teal-300 font-bold text-xs flex items-center gap-1.5 transition"
+            >
+              <span>Electronic Medical Record</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={lock}
+              className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-rose-950/70 border border-slate-700 text-slate-300 hover:text-rose-300 text-xs font-bold flex items-center gap-1.5 transition"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              <span>Lock</span>
+            </button>
+          </div>
+        </div>
+      </BorderGlow>
 
       {/* Code Alert Notification */}
       {activeCodeAlert && (
@@ -544,19 +353,31 @@ export function MaintenancePortal({
           }`}
         >
           <Bed className="w-4 h-4" />
-          <span>1. Live Ward &amp; Bed Matrix ({occupancyRate}% Occupied)</span>
+          <span>Ward Beds &amp; ADT ({occupancyRate}% Occupied)</span>
         </button>
 
         <button
-          onClick={() => setActiveTab('machinery')}
+          onClick={() => setActiveTab('ot')}
           className={`px-5 py-3 rounded-2xl text-xs font-black transition flex items-center gap-2 shrink-0 ${
-            activeTab === 'machinery'
-              ? 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20'
+            activeTab === 'ot'
+              ? 'bg-teal-500 text-slate-950 shadow-lg shadow-teal-500/20'
               : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
           }`}
         >
-          <Gauge className="w-4 h-4" />
-          <span>2. Machinery, Generators, Pumps &amp; Biomedical Plant ({UNIFIED_MACHINERY_CATALOG.length})</span>
+          <HeartPulse className="w-4 h-4" />
+          <span>Operation Theatre ({otCases.length})</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('incidents')}
+          className={`px-5 py-3 rounded-2xl text-xs font-black transition flex items-center gap-2 shrink-0 ${
+            activeTab === 'incidents'
+              ? 'bg-indigo-500 text-white shadow-lg shadow-indigo-500/20'
+              : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+          }`}
+        >
+          <ShieldAlert className="w-4 h-4" />
+          <span>Incident Management ({incidents.filter(i => i.status !== 'Resolved').length} Open)</span>
         </button>
 
         <button
@@ -568,7 +389,7 @@ export function MaintenancePortal({
           }`}
         >
           <Siren className="w-4 h-4 text-rose-400" />
-          <span>3. Hospital Emergency Codes (Blue / Red / Amber)</span>
+          <span>Emergency Codes</span>
         </button>
       </div>
 
@@ -671,113 +492,214 @@ export function MaintenancePortal({
         </div>
       )}
 
-      {/* TAB 2: UNIFIED HOSPITAL MACHINERY, PUMPS, DIESEL GENSETS & BIOMEDICAL PLANT */}
-      {activeTab === 'machinery' && (
-        <div className="space-y-6">
-          {/* Search Bar & Category Filter */}
-          <div className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 backdrop-blur-xl space-y-4">
-            <div className="flex flex-col sm:flex-row gap-3">
-              <div className="relative flex-1">
-                <input
-                  type="text"
-                  value={equipmentSearch}
-                  onChange={e => setEquipmentSearch(e.target.value)}
-                  placeholder="Search machinery, bulk LMO, diesel genset, vacuum pump, autoclave, ventilator, dialysis..."
-                  className="w-full pl-10 pr-4 py-3 bg-slate-950 border border-slate-800 rounded-2xl text-xs text-white placeholder-slate-500 outline-none focus:border-amber-500 transition"
-                />
-                <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5" />
+      {/* TAB: OPERATION THEATRE (OT) */}
+      {activeTab === 'ot' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-8 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-black text-white">Operation Theatre Suites</h2>
+                <p className="text-xs text-slate-400">Surgical workflows, safety checklists, and live suite status.</p>
               </div>
-              <span className="px-4 py-3 bg-slate-950 border border-slate-800 rounded-2xl text-xs font-mono font-bold text-amber-400 shrink-0 flex items-center justify-center">
-                {filteredEquipment.length} Machines Online
+              <span className="px-3 py-1 rounded-full bg-teal-500/15 border border-teal-500/30 text-teal-300 text-xs font-bold">
+                {otCases.length} Scheduled Cases
               </span>
             </div>
 
-            {/* Category Filter Pills */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-2">
-              {categories.map(cat => (
-                <button
-                  key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition shrink-0 ${
-                    selectedCategory === cat
-                      ? 'bg-amber-500 text-slate-950 font-black shadow-md shadow-amber-500/20'
-                      : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
-                  }`}
-                >
-                  {cat}
-                </button>
+            <div className="space-y-3">
+              {otCases.map(c => (
+                <div key={c.id} className="p-5 rounded-3xl bg-slate-900/85 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-teal-300">{c.theatre}</span>
+                      <span className="text-xs text-slate-400">{c.scheduledTime}</span>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        c.stage === 'In Surgery' ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' :
+                        c.stage === 'Preparing' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' :
+                        c.stage === 'Recovery' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' :
+                        'bg-sky-500/20 text-sky-300 border border-sky-500/30'
+                      }`}>
+                        {c.stage}
+                      </span>
+                    </div>
+                    <h3 className="text-base font-extrabold text-white">{c.procedure}</h3>
+                    <p className="text-xs text-slate-300">
+                      Patient: <strong>{c.patientName}</strong> ({c.patientMrin}) • Lead Surgeon: <strong>{c.surgeon}</strong>
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleOtChecklist(c.id)}
+                      className={`px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
+                        c.whoChecklistSigned
+                          ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                          : 'bg-slate-800 border-slate-700 text-slate-300 hover:border-amber-400'
+                      }`}
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>{c.whoChecklistSigned ? 'Checklist Signed' : 'Sign Safety Checklist'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleAdvanceOtStage(c.id)}
+                      className="px-3.5 py-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-xs transition"
+                    >
+                      Next Stage
+                    </button>
+                  </div>
+                </div>
               ))}
             </div>
           </div>
 
-          {/* Machinery Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {filteredEquipment.map(item => {
-              const isTesting = testedEquipmentId === item.id;
-              return (
-                <div
-                  key={item.id}
-                  className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition space-y-4 relative overflow-hidden group shadow-lg"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <span className="text-[10px] font-mono font-bold text-amber-400 uppercase tracking-widest block">
-                        {item.category}
+          <form onSubmit={handleAddOtCase} className="lg:col-span-4 p-6 rounded-3xl bg-slate-900/90 border border-slate-800 space-y-4 h-fit">
+            <h3 className="text-sm font-black text-white">Schedule Surgical Case</h3>
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="block text-slate-400 font-bold mb-1">Operation Theatre</label>
+                <select value={newOtTheatre} onChange={e => setNewOtTheatre(e.target.value)} className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white">
+                  <option>OT Suite 1 • Cardiac &amp; Vascular</option>
+                  <option>OT Suite 2 • General &amp; Urology</option>
+                  <option>OT Suite 3 • Obstetrics &amp; Emergency</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-slate-400 font-bold mb-1">Patient</label>
+                <select value={newOtPatientMrin} onChange={e => setNewOtPatientMrin(e.target.value)} className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white">
+                  {patients.map(p => (
+                    <option key={p.mrin} value={p.mrin}>{p.fullName} ({p.mrin})</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-slate-400 font-bold mb-1">Procedure Name</label>
+                <input
+                  type="text"
+                  required
+                  value={newOtProcedure}
+                  onChange={e => setNewOtProcedure(e.target.value)}
+                  placeholder="e.g. Laparoscopic Cholecystectomy"
+                  className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-400 font-bold mb-1">Lead Surgeon</label>
+                <input
+                  type="text"
+                  value={newOtSurgeon}
+                  onChange={e => setNewOtSurgeon(e.target.value)}
+                  className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white"
+                />
+              </div>
+              <button type="submit" className="w-full py-3 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black transition">
+                Add to OT Schedule
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* TAB: INCIDENT MANAGEMENT SYSTEM */}
+      {activeTab === 'incidents' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-8 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-black text-white">Incident Management System</h2>
+                <p className="text-xs text-slate-400">Track, investigate, and close clinical, medication, and facility safety events.</p>
+              </div>
+              <span className="px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-bold">
+                {incidents.length} Total Reports
+              </span>
+            </div>
+
+            <div className="space-y-3">
+              {incidents.map(inc => (
+                <div key={inc.id} className="p-5 rounded-3xl bg-slate-900/85 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs font-bold text-slate-400">{inc.id} • {inc.department}</span>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        inc.severity === 'Critical' ? 'bg-rose-500/20 text-rose-300' :
+                        inc.severity === 'High' ? 'bg-amber-500/20 text-amber-300' :
+                        'bg-sky-500/20 text-sky-300'
+                      }`}>
+                        {inc.severity} Priority
                       </span>
-                      <h3 className="text-base font-black text-white mt-0.5">{item.name}</h3>
-                      <span className="text-[11px] text-slate-400 block">{item.maker} • {item.model}</span>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        inc.status === 'Resolved' ? 'bg-emerald-500/20 text-emerald-300' :
+                        inc.status === 'Investigating' ? 'bg-amber-500/20 text-amber-300' :
+                        'bg-rose-500/20 text-rose-300'
+                      }`}>
+                        {inc.status}
+                      </span>
                     </div>
-                    <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase shrink-0 ${
-                      item.status === 'Operational'
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                        : item.status === 'Running Cycle'
-                        ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30 animate-pulse'
-                        : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                    }`}>
-                      {item.status}
-                    </span>
+                    <h3 className="text-sm font-extrabold text-white">{inc.title}</h3>
+                    <p className="text-xs text-slate-400">{inc.notes}</p>
+                    <p className="text-[11px] text-slate-500">Reported by {inc.reportedBy} at {inc.reportedAt}</p>
                   </div>
 
-                  {/* Primary Telemetry Readout */}
-                  <div className="p-3.5 bg-slate-950/80 border border-slate-800/80 rounded-2xl space-y-1">
-                    <div className="text-xs font-extrabold text-white flex items-center gap-1.5">
-                      <Gauge className="w-3.5 h-3.5 text-amber-400" />
-                      <span>{item.primaryMetric}</span>
-                    </div>
-                    <div className="text-[11px] text-slate-400">
-                      {item.secondaryMetric}
-                    </div>
-                  </div>
-
-                  {/* Metadata strip */}
-                  <div className="text-[11px] text-slate-400 space-y-1 pt-2 border-t border-slate-800/60">
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Location:</span>
-                      <span className="font-bold text-slate-300">{item.location}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Total Operating Hours:</span>
-                      <span className="font-mono text-slate-300">{item.operatingHours.toLocaleString()} hrs</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Next Scheduled PPM:</span>
-                      <span className="text-teal-400 font-bold">{item.nextPpmDate}</span>
-                    </div>
-                  </div>
-
-                  {/* Action button */}
                   <button
-                    onClick={() => handleRunSelfTest(item.id)}
-                    disabled={isTesting}
-                    className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs flex items-center justify-center gap-2 border border-slate-700 transition"
+                    type="button"
+                    onClick={() => handleCycleIncidentStatus(inc.id)}
+                    className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-indigo-600 text-white text-xs font-bold border border-slate-700 transition shrink-0"
                   >
-                    <RefreshCw className={`w-3.5 h-3.5 ${isTesting ? 'animate-spin text-amber-400' : 'text-slate-400'}`} />
-                    <span>{isTesting ? 'Executing Calibration & Sensor Sweep...' : 'Run Self-Diagnostic Test'}</span>
+                    {inc.status === 'Resolved' ? 'Reopen Case' : inc.status === 'Open' ? 'Start Review' : 'Mark Resolved'}
                   </button>
                 </div>
-              );
-            })}
+              ))}
+            </div>
           </div>
+
+          <form onSubmit={handleLogIncident} className="lg:col-span-4 p-6 rounded-3xl bg-slate-900/90 border border-slate-800 space-y-4 h-fit">
+            <h3 className="text-sm font-black text-white">Log Safety Incident</h3>
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="block text-slate-400 font-bold mb-1">Incident Summary</label>
+                <input
+                  type="text"
+                  required
+                  value={incTitle}
+                  onChange={e => setIncTitle(e.target.value)}
+                  placeholder="Describe what happened..."
+                  className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-400 font-bold mb-1">Department</label>
+                <select value={incDept} onChange={e => setIncDept(e.target.value)} className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white">
+                  <option>Emergency &amp; Wards</option>
+                  <option>Operation Theatre</option>
+                  <option>Pharmacy &amp; Medication</option>
+                  <option>Diagnostic Laboratory</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-slate-400 font-bold mb-1">Severity</label>
+                <select value={incSeverity} onChange={e => setIncSeverity(e.target.value as any)} className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white">
+                  <option value="Low">Low</option>
+                  <option value="Moderate">Moderate</option>
+                  <option value="High">High</option>
+                  <option value="Critical">Critical</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-slate-400 font-bold mb-1">Action Taken / Notes</label>
+                <textarea
+                  rows={3}
+                  value={incNotes}
+                  onChange={e => setIncNotes(e.target.value)}
+                  placeholder="Immediate containment steps..."
+                  className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white"
+                />
+              </div>
+              <button type="submit" className="w-full py-3 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-black transition">
+                Submit Incident Report
+              </button>
+            </div>
+          </form>
         </div>
       )}
 
@@ -940,6 +862,21 @@ export function MaintenancePortal({
       )}
 
       </div>
+
+      <Dock
+        style={{ position: 'fixed', bottom: 14, left: 'calc(50% + 32px)' }}
+        baseItemSize={42}
+        magnification={58}
+        panelHeight={54}
+        items={[
+          { icon: <Bed className="w-5 h-5 text-amber-400" />, label: 'Ward Beds', active: activeTab === 'beds', badge: availableBeds, onClick: () => setActiveTab('beds') },
+          { icon: <HeartPulse className="w-5 h-5 text-teal-400" />, label: 'Operation Theatre', active: activeTab === 'ot', badge: otCases.length, onClick: () => setActiveTab('ot') },
+          { icon: <ShieldAlert className="w-5 h-5 text-indigo-400" />, label: 'Incidents', active: activeTab === 'incidents', badge: incidents.filter(i => i.status !== 'Resolved').length || undefined, onClick: () => setActiveTab('incidents') },
+          { icon: <Siren className="w-5 h-5 text-rose-400" />, label: 'Emergency Codes', active: activeTab === 'codes', onClick: () => setActiveTab('codes') },
+          { separator: true },
+          { icon: <Lock className="w-5 h-5 text-rose-300" />, label: 'Lock', onClick: lock }
+        ]}
+      />
     </div>
   );
 }

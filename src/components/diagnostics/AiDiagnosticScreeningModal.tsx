@@ -4,6 +4,7 @@ import {
   Eye, Clock, Sparkles, Activity, FileText, ArrowRight, ShieldAlert,
   Droplet, Baby
 } from 'lucide-react';
+import { showToast } from '../common/AppToast';
 
 interface AiDiagnosticScreeningModalProps {
   isOpen: boolean;
@@ -269,7 +270,7 @@ export function AiDiagnosticScreeningModal({
                   </div>
 
                   <button
-                    onClick={() => alert('Cognitive Assessment Report saved to patient EHR history!')}
+                    onClick={() => showToast('Cognitive Assessment Report saved to patient EHR history!')}
                     className="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs shadow transition-all flex items-center justify-center gap-2"
                   >
                     <FileText className="w-4 h-4" />
@@ -399,7 +400,7 @@ export function AiDiagnosticScreeningModal({
                   </div>
 
                   <button
-                    onClick={() => alert('Dengue Inpatient Fluid Protocol activated and charted!')}
+                    onClick={() => showToast('Dengue Inpatient Fluid Protocol activated and charted!')}
                     className="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs shadow transition-all flex items-center justify-center gap-2"
                   >
                     <CheckCircle2 className="w-4 h-4" />

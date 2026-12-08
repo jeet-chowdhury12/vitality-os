@@ -39,3 +39,6 @@ Thumbs.db
 backend/__pycache__/
 backend/venv/
 backend/.env
+
+# Local SQLite database runtime files
+server/hospital.db*

@@ -3,6 +3,7 @@ import {
   X, FileText, Sparkles, Download, Printer, Share2, 
   CheckCircle2, AlertTriangle, Calendar, Pill, Heart, Globe
 } from 'lucide-react';
+import { showToast } from '../common/AppToast';
 
 interface DischargeSummaryGeneratorModalProps {
   isOpen: boolean;
@@ -194,7 +195,7 @@ export function DischargeSummaryGeneratorModal({
               {/* Action Buttons */}
               <div className="flex items-center gap-2 pt-2">
                 <button
-                  onClick={() => alert('Discharge summary exported to PDF & sent to patient WhatsApp!')}
+                  onClick={() => showToast('Discharge summary exported to PDF & sent to patient WhatsApp!')}
                   className="flex-1 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs shadow flex items-center justify-center gap-2 transition-all"
                 >
                   <Share2 className="w-4 h-4" />

@@ -3,7 +3,7 @@ import {
   Search, Users, BookOpen, Stethoscope, Sparkles, FileText, 
   AlertTriangle, CheckCircle, Clock, Calendar, ChevronRight, 
   Plus, Printer, ArrowRight, ShieldAlert, Activity, Globe, DollarSign,
-  Filter, Heart, Pill, Droplet, Check, RefreshCw, Dna, Zap, Cpu, Gauge, Camera
+  Filter, Heart, Pill, Droplet, Check, RefreshCw, Dna, Zap, Cpu, Gauge, Camera, Trash2, Lock, FlaskConical
 } from 'lucide-react';
 import { PatientRecord, PrescribedMedicineItem, DiagnosticTestOrder } from '../../data/patientsDatabase';
 import { MEDICINE_DATABASE, Medicine, ORGAN_TAXONOMY } from '../../data/medicineDatabase';
@@ -11,6 +11,9 @@ import { analyzePatientWithValerianAI, ClinicalAnalysisResult } from '../../serv
 import { INITIAL_PHARMACOGENOMICS, PharmacogenomicGeneVariant } from '../../data/hospitalStore';
 import BorderGlow from '../reactbits/BorderGlow';
 import AnimatedList from '../reactbits/AnimatedList';
+import Dock from '../reactbits/Dock';
+import { DoctorChamberGate, DOCTOR_PROFILES, DoctorDestinationTab } from './DoctorChamberGate';
+import type { PatientAppointment, PatientDocument, WardTelemetryItem } from '../../services/hospitalApi';
 import { PrescriptionModal } from '../PrescriptionModal';
 import { printMedicalCertificate, printReferralLetter } from '../../utils/printUtils';
 import { HemodynamicCanvas } from './HemodynamicCanvas';
@@ -30,6 +33,11 @@ interface DoctorPortalProps {
   onSelectDoctorName?: (name: string) => void;
   selectedPatientMrin?: string;
   onSelectPatientMrin?: (mrin: string) => void;
+  onSaveStatMedOrder?: (patient: PatientRecord, medicineName: string, dosage: string, wardOrChamber: string) => void;
+  appointments?: PatientAppointment[];
+  sharedDocuments?: PatientDocument[];
+  wardTelemetry?: WardTelemetryItem[];
+  onNavigateToNurse?: () => void;
 }
 
 export const DoctorPortal: React.FC<DoctorPortalProps> = ({
@@ -41,10 +49,24 @@ export const DoctorPortal: React.FC<DoctorPortalProps> = ({
   activeDoctorName = 'Dr. Marcus Vance (Cardiologist)',
   onSelectDoctorName,
   selectedPatientMrin,
-  onSelectPatientMrin
+  onSelectPatientMrin,
+  appointments = [],
+  sharedDocuments = [],
+  wardTelemetry = [],
+  onNavigateToNurse
 }) => {
-  // Navigation tabs within Doctor Portal
-  const [activeTab, setActiveTab] = useState<'patients' | 'calculators' | 'certificates' | 'templates' | 'biomarkers' | 'dictionary' | 'digital_twin'>('patients');
+  // Chamber Login Gate State (auto-unlocked in demo mode unless explicitly locked)
+  const [isChamberAuthenticated, setIsChamberAuthenticated] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem('vitality_doctor_authenticated') !== 'locked';
+    } catch {
+      return true;
+    }
+  });
+
+  // Navigation tabs within Doctor Portal & focused Consultation sub-view
+  const [activeTab, setActiveTab] = useState<DoctorDestinationTab>('patients');
+  const [consultSubView, setConsultSubView] = useState<'rx_studio' | 'labs_vitals' | 'valerian_ai'>('rx_studio');
   const [doctorToast, setDoctorToast] = useState<string | null>(null);
   const [currentDoctor, setCurrentDoctor] = useState(activeDoctorName);
 
@@ -54,8 +76,8 @@ export const DoctorPortal: React.FC<DoctorPortalProps> = ({
   const [isSimulatingFluid, setIsSimulatingFluid] = useState(false);
   const [pgxVariants, setPgxVariants] = useState<PharmacogenomicGeneVariant[]>(INITIAL_PHARMACOGENOMICS);
 
-  // Patients sub-filter
-  const [dateFilter, setDateFilter] = useState<'today' | 'all' | 'past'>('today');
+  // Patients sub-filter (default 'all' so every patient & booking is immediately visible in directory)
+  const [dateFilter, setDateFilter] = useState<'all' | 'today' | 'booked'>('all');
   const [patientSearchQuery, setPatientSearchQuery] = useState('');
   const [selectedPatientId, setSelectedPatientId] = useState<string>(selectedPatientMrin || patients[0]?.mrin || '');
 
@@ -210,14 +232,17 @@ export const DoctorPortal: React.FC<DoctorPortalProps> = ({
     return alerts;
   }, [currentPatient]);
 
-  // Filtered patients list
+  // Filtered patients list (includes App Bookings visibility)
+  const bookedMrins = useMemo(
+    () => new Set(appointments.filter(a => a.status !== 'cancelled').map(a => a.patientMrin)),
+    [appointments]
+  );
+
   const filteredPatients = useMemo(() => {
     return patients.filter(p => {
-      // Date filter
       if (dateFilter === 'today' && !p.isToday) return false;
-      if (dateFilter === 'past' && p.isToday) return false;
+      if (dateFilter === 'booked' && !bookedMrins.has(p.mrin)) return false;
 
-      // Search query (Name or MRIN)
       if (!patientSearchQuery.trim()) return true;
       const q = patientSearchQuery.toLowerCase();
       return (
@@ -226,7 +251,7 @@ export const DoctorPortal: React.FC<DoctorPortalProps> = ({
         p.activePrescription.diagnosis.toLowerCase().includes(q)
       );
     });
-  }, [patients, dateFilter, patientSearchQuery]);
+  }, [patients, dateFilter, patientSearchQuery, bookedMrins]);
 
   // Filtered medicine dictionary
   const filteredMedicines = useMemo(() => {
@@ -332,6 +357,21 @@ export const DoctorPortal: React.FC<DoctorPortalProps> = ({
     setNewTestName('');
   };
 
+  // Remove medicine from Active Prescription
+  const handleRemoveMedicine = (medId: string) => {
+    if (!currentPatient) return;
+    const updated: PatientRecord = {
+      ...currentPatient,
+      activePrescription: {
+        ...currentPatient.activePrescription,
+        medicines: (currentPatient.activePrescription?.medicines || []).filter(m => m.id !== medId)
+      }
+    };
+    onUpdatePatient(updated);
+    setDoctorToast(`✓ Removed medication & synced updated Rx to hospital backend.`);
+    setTimeout(() => setDoctorToast(null), 3500);
+  };
+
   // Direct manual prescribe medicine
   const handleDirectAddMedicine = (e: React.FormEvent) => {
     e.preventDefault();
@@ -365,8 +405,38 @@ export const DoctorPortal: React.FC<DoctorPortalProps> = ({
     setTimeout(() => setDoctorToast(null), 4000);
   };
 
+  if (!isChamberAuthenticated) {
+    return (
+      <DoctorChamberGate
+        selectedDoctorName={currentDoctor}
+        patients={patients}
+        onAuthenticate={(docName, targetTab) => {
+          setCurrentDoctor(docName);
+          onSelectDoctorName?.(docName);
+          if (targetTab) setActiveTab(targetTab);
+          try {
+            sessionStorage.setItem('vitality_doctor_authenticated', '1');
+          } catch {}
+          setIsChamberAuthenticated(true);
+          setDoctorToast(`✓ Authenticated: ${docName}`);
+          setTimeout(() => setDoctorToast(null), 3500);
+        }}
+      />
+    );
+  }
+
+  const activeDocProfile =
+    DOCTOR_PROFILES.find(d => d.fullName === currentDoctor) || DOCTOR_PROFILES[0];
+
+  const handleLockChamber = () => {
+    try {
+      sessionStorage.setItem('vitality_doctor_authenticated', 'locked');
+    } catch {}
+    setIsChamberAuthenticated(false);
+  };
+
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 pb-28 relative">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 pb-32 relative">
       {/* Background React Bits: Scanner */}
       <div className="fixed inset-0 pointer-events-none opacity-20 z-0">
         <Scanner
@@ -387,128 +457,113 @@ export const DoctorPortal: React.FC<DoctorPortalProps> = ({
         </div>
       )}
       
-      {/* Doctor Suite Top Sub-Nav */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-teal-500/20 text-teal-400 flex items-center justify-center border border-teal-500/30 shadow-inner">
-            <Stethoscope className="w-6 h-6" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Physician Clinical Suite</h1>
-              {/* Doctor Chamber Selector */}
-              <select
-                value={currentDoctor}
-                onChange={e => {
-                  setCurrentDoctor(e.target.value);
-                  onSelectDoctorName?.(e.target.value);
-                }}
-                className="px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-900 text-teal-300 border border-slate-700 outline-none"
-              >
-                <option value="Dr. Marcus Vance (Cardiologist)">Dr. Marcus Vance (Cardiology — Room 304)</option>
-                <option value="Dr. Elena Rostova (Neurologist)">Dr. Elena Rostova (Neurology — Room 308)</option>
-                <option value="Dr. Tariqul Islam (Endocrinologist)">Dr. Tariqul Islam (Endocrinology — Room 212)</option>
-                <option value="Dr. Nusrat Jahan (Nephrologist)">Dr. Nusrat Jahan (Nephrology — Room 401)</option>
-              </select>
+      {/* Sleek Physician Chamber Header Bar */}
+      <BorderGlow
+        backgroundColor="#0b1120"
+        glowColor="172 80 48"
+        borderRadius={20}
+        glowIntensity={0.55}
+        className="mb-6 p-4 sm:px-5"
+      >
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${activeDocProfile.accent} text-white font-black text-sm flex items-center justify-center shadow-lg shrink-0`}>
+              {activeDocProfile.initials}
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">MRIN Record Analysis • Valerian AI Copilot • Digital Prescription Studio</p>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                  Vitality MD
+                </span>
+                <h1 className="text-lg sm:text-xl font-black text-white tracking-tight">
+                  {activeDocProfile.fullName.split(' (')[0]}
+                </h1>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-teal-500/15 text-teal-300 border border-teal-500/30">
+                  {activeDocProfile.chamber} • {activeDocProfile.bmdc}
+                </span>
+              </div>
+              <p className="text-xs text-slate-400 mt-0.5">
+                {activeDocProfile.specialty} • Active Workspace:{' '}
+                <span className="text-teal-300 font-semibold capitalize">{activeTab.replace('_', ' ')}</span>
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            <select
+              value={currentDoctor}
+              onChange={e => {
+                setCurrentDoctor(e.target.value);
+                onSelectDoctorName?.(e.target.value);
+              }}
+              className="px-3 py-2 rounded-xl text-xs font-bold bg-slate-950 text-teal-300 border border-slate-700/80 outline-none focus:border-teal-400"
+            >
+              {DOCTOR_PROFILES.map(doc => (
+                <option key={doc.bmdc} value={doc.fullName}>
+                  {doc.fullName.split(' (')[0]} ({doc.chamber})
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={handleLockChamber}
+              className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-rose-950/70 border border-slate-700 hover:border-rose-500/40 text-slate-300 hover:text-rose-300 text-xs font-bold flex items-center gap-1.5 transition"
+              title="Lock Chamber & Return to Physician Login"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              <span>Lock Chamber</span>
+            </button>
           </div>
         </div>
+      </BorderGlow>
 
-        {/* 6 Modular Doctor Sub-Tabs */}
-        <div className="flex items-center gap-1.5 p-1 bg-slate-900/90 rounded-xl border border-slate-800 shadow-sm overflow-x-auto self-start sm:self-auto">
-          <button
-            type="button"
-            onClick={() => setActiveTab('patients')}
-            className={`px-3 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shrink-0 ${
-              activeTab === 'patients'
-                ? 'bg-teal-600 text-white shadow-md'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-            }`}
-          >
-            <Users className="w-3.5 h-3.5" />
-            <span>Consultation Cockpit</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('calculators')}
-            className={`px-3 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shrink-0 ${
-              activeTab === 'calculators'
-                ? 'bg-teal-600 text-white shadow-md'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-            }`}
-          >
-            <Activity className="w-3.5 h-3.5 text-amber-400" />
-            <span>Clinical Calculators</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('certificates')}
-            className={`px-3 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shrink-0 ${
-              activeTab === 'certificates'
-                ? 'bg-teal-600 text-white shadow-md'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-            }`}
-          >
-            <FileText className="w-3.5 h-3.5 text-sky-400" />
-            <span>Sick Leave &amp; Referrals</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('templates')}
-            className={`px-3 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shrink-0 ${
-              activeTab === 'templates'
-                ? 'bg-teal-600 text-white shadow-md'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-            }`}
-          >
-            <Pill className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Rx Protocols &amp; Diets</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('biomarkers')}
-            className={`px-3 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shrink-0 ${
-              activeTab === 'biomarkers'
-                ? 'bg-teal-600 text-white shadow-md'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-            }`}
-          >
-            <Heart className="w-3.5 h-3.5 text-rose-400" />
-            <span>Biomarker Trajectory</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('dictionary')}
-            className={`px-3 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shrink-0 ${
-              activeTab === 'dictionary'
-                ? 'bg-teal-600 text-white shadow-md'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-            }`}
-          >
-            <BookOpen className="w-3.5 h-3.5" />
-            <span>MediDictionary</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('digital_twin')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shrink-0 ${
-              activeTab === 'digital_twin'
-                ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg shadow-purple-900/40 ring-1 ring-purple-400'
-                : 'text-purple-300 hover:text-white hover:bg-purple-950/40 border border-purple-800/50'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5 text-purple-300 animate-pulse" />
-            <span>🧬 Digital Twin &amp; PGx AI</span>
-          </button>
+      {/* Live Critical Ward Distress Alert from Virtual IoT Engine */}
+      {wardTelemetry.some(b => b.riskLevel === 'critical') && (
+        <div className="mb-5 p-4 rounded-2xl bg-rose-950/90 border border-rose-500 text-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg animate-pulse">
+          <div className="flex items-center gap-3">
+            <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0" />
+            <div className="text-xs">
+              <div className="font-black text-white">
+                CRITICAL WARD VITAL ALERT (NEWS2 ≥ 5)
+              </div>
+              <div className="text-rose-200 mt-0.5">
+                {wardTelemetry
+                  .filter(b => b.riskLevel === 'critical')
+                  .map(b => `${b.bedCode} (${b.patientName}): HR ${b.heartRate} bpm, SpO2 ${b.spo2}%, NEWS2 ${b.news2Score}`)
+                  .join(' • ')}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {wardTelemetry[0] && onSelectPatientMrin && (
+              <button
+                type="button"
+                onClick={() => {
+                  const crit = wardTelemetry.find(b => b.riskLevel === 'critical');
+                  if (crit) onSelectPatientMrin(crit.patientMrin);
+                }}
+                className="px-3 py-1.5 rounded-xl bg-white text-rose-950 font-black text-xs"
+              >
+                Inspect Chart
+              </button>
+            )}
+            {onNavigateToNurse && (
+              <button
+                type="button"
+                onClick={onNavigateToNurse}
+                className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs"
+              >
+                Open Nurse Ward
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
+
+
+
+
 
       {/* ======================================================== */}
       {/* VIEW 1: PATIENTS & APPOINTMENTS TAB                      */}
@@ -535,8 +590,17 @@ export const DoctorPortal: React.FC<DoctorPortalProps> = ({
                 />
               </div>
 
-              {/* Date Filters: Today vs Past vs All */}
+              {/* Queue & Patient-App Booking Filters */}
               <div className="flex items-center gap-1.5 mt-3 pt-3 border-t border-slate-800 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setDateFilter('all')}
+                  className={`flex-1 py-1 px-2 rounded-lg font-semibold text-center transition ${
+                    dateFilter === 'all' ? 'bg-teal-600/30 text-teal-300 border border-teal-500/40' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  All ({patients.length})
+                </button>
                 <button
                   type="button"
                   onClick={() => setDateFilter('today')}
@@ -548,86 +612,109 @@ export const DoctorPortal: React.FC<DoctorPortalProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setDateFilter('past')}
+                  onClick={() => setDateFilter('booked')}
                   className={`flex-1 py-1 px-2 rounded-lg font-semibold text-center transition ${
-                    dateFilter === 'past' ? 'bg-teal-600/30 text-teal-300 border border-teal-500/40' : 'text-slate-400 hover:text-white'
+                    dateFilter === 'booked' ? 'bg-indigo-600/30 text-indigo-300 border border-indigo-500/40' : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  Past Visits
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDateFilter('all')}
-                  className={`flex-1 py-1 px-2 rounded-lg font-semibold text-center transition ${
-                    dateFilter === 'all' ? 'bg-teal-600/30 text-teal-300 border border-teal-500/40' : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  All ({patients.length})
+                  Booked ({bookedMrins.size})
                 </button>
               </div>
             </div>
 
-            {/* Patients List with Animated Selection */}
-            <div className="space-y-2 max-h-[640px] overflow-y-auto pr-1">
-              {filteredPatients.map(patient => {
-                const isSelected = patient.mrin === selectedPatientId;
-                return (
-                  <div
-                    key={patient.mrin}
-                    onClick={() => {
-                      setSelectedPatientId(patient.mrin);
-                      onSelectPatientMrin?.(patient.mrin);
-                      setAiAnalysisResult(null); // Reset analysis on patient change
-                    }}
-                    className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
-                      isSelected
-                        ? 'bg-gradient-to-r from-teal-950/60 to-slate-900 border-teal-500/80 shadow-md ring-1 ring-teal-500/50'
-                        : 'bg-slate-900/60 border-slate-800/80 hover:bg-slate-850 hover:border-slate-700'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-sm text-white">{patient.fullName}</span>
-                          {patient.isToday && (
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-teal-500/20 text-teal-300 border border-teal-500/30">
-                              Today
+            {/* Sleek React Bits AnimatedList Patient Directory */}
+            {filteredPatients.length > 0 ? (
+              <AnimatedList
+                items={filteredPatients.map(p => ({ id: p.mrin, title: p.fullName, patient: p }))}
+                theme="dark"
+                frame
+                width="100%"
+                radius={18}
+                gap={8}
+                maxHeight={560}
+                accentColor="#14b8a6"
+                showGradients
+                initialSelectedIndex={Math.max(0, filteredPatients.findIndex(p => p.mrin === selectedPatientId))}
+                onItemSelect={(item: { id: string; title: string; patient: PatientRecord }) => {
+                  const patient = item.patient;
+                  setSelectedPatientId(patient.mrin);
+                  onSelectPatientMrin?.(patient.mrin);
+                  setAiAnalysisResult(null);
+                }}
+                renderItem={(item: { id: string; title: string; patient: PatientRecord }) => {
+                  const patient = item.patient;
+                  const isSelected = patient.mrin === selectedPatientId;
+                  const hasAllergies = (patient.knownDrugAllergies?.length || 0) > 0;
+                  const medCount = patient.activePrescription?.medicines?.length || 0;
+                  const patientAppts = appointments.filter(a => a.patientMrin === patient.mrin && a.status !== 'cancelled');
+                  return (
+                    <div className="w-full py-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className={`w-9 h-9 rounded-xl font-black text-xs flex items-center justify-center shrink-0 border ${
+                            isSelected
+                              ? 'bg-teal-500 text-slate-950 border-teal-300 shadow'
+                              : 'bg-slate-800/90 text-teal-300 border-slate-700'
+                          }`}>
+                            {patient.fullName.split(' ').map(n => n[0]).join('').slice(0, 2)}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-bold text-xs sm:text-sm text-white truncate">
+                                {patient.fullName}
+                              </span>
+                              <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                                {patient.bloodGroup}
+                              </span>
+                              {patient.isToday && (
+                                <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" title="Appointed Today" />
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
+                              <span className="font-mono text-teal-300 font-semibold">{patient.mrin}</span>
+                              <span>•</span>
+                              <span>{patient.age}y {patient.gender[0]}</span>
+                              <span>•</span>
+                              <span className="flex items-center gap-1">
+                                <Clock className="w-3 h-3 text-slate-500" />
+                                {patient.appointmentTime}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <ChevronRight className={`w-4 h-4 shrink-0 mt-1 transition ${isSelected ? 'text-teal-300 translate-x-0.5' : 'text-slate-600'}`} />
+                      </div>
+
+                      <div className="mt-2 pt-2 border-t border-white/10 flex items-center justify-between gap-2 text-[10px]">
+                        <span className="text-slate-300 truncate max-w-[170px]">
+                          {patient.activePrescription?.diagnosis || patient.chiefComplaints[0]}
+                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {patientAppts.length > 0 && (
+                            <span className="px-1.5 py-0.5 rounded bg-indigo-500/25 text-indigo-200 border border-indigo-400/40 font-bold">
+                              Booked ({patientAppts[0].consultationMode === 'video' ? 'Video' : 'Visit'})
                             </span>
                           )}
-                        </div>
-                        <div className="flex items-center gap-2 mt-1 text-xs text-slate-400">
-                          <span className="font-mono font-semibold text-teal-400">{patient.mrin}</span>
-                          <span>•</span>
-                          <span>{patient.age}y {patient.gender}</span>
-                          <span>•</span>
-                          <span className="flex items-center gap-1 text-[11px] text-slate-400">
-                            <Clock className="w-3 h-3 text-slate-500" />
-                            {patient.appointmentTime}
+                          {hasAllergies && (
+                            <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold">
+                              Allergy
+                            </span>
+                          )}
+                          <span className="px-2 py-0.5 rounded bg-teal-500/20 text-teal-200 border border-teal-500/30 font-mono font-bold">
+                            {medCount} Rx
                           </span>
                         </div>
                       </div>
-
-                      <ChevronRight className={`w-4 h-4 transition ${isSelected ? 'text-teal-400 translate-x-0.5' : 'text-slate-600'}`} />
                     </div>
-
-                    <div className="mt-2.5 pt-2 border-t border-slate-800/60 flex items-center justify-between text-[11px]">
-                      <span className="text-slate-400 truncate max-w-[200px]">
-                        {patient.chiefComplaints[0] || patient.activePrescription.diagnosis}
-                      </span>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-300">
-                        {patient.activePrescription.medicines.length} Meds
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-
-              {filteredPatients.length === 0 && (
-                <div className="p-8 text-center bg-slate-900/40 rounded-xl border border-slate-800 text-slate-400 text-xs">
-                  No appointed patients found matching your search.
-                </div>
-              )}
-            </div>
+                  );
+                }}
+              />
+            ) : (
+              <div className="p-8 text-center bg-slate-900/40 rounded-2xl border border-slate-800 text-slate-400 text-xs">
+                No appointed patients found matching your search.
+              </div>
+            )}
 
           </div>
 
@@ -729,7 +816,133 @@ export const DoctorPortal: React.FC<DoctorPortalProps> = ({
                   </div>
                 </BorderGlow>
 
+      {/* Live Critical Ward Distress Alert from Virtual IoT Engine */}
+      {wardTelemetry.some(b => b.riskLevel === 'critical') && (
+        <div className="mb-5 p-4 rounded-2xl bg-rose-950/90 border border-rose-500 text-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg animate-pulse">
+          <div className="flex items-center gap-3">
+            <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0" />
+            <div className="text-xs">
+              <div className="font-black text-white">
+                CRITICAL WARD VITAL ALERT (NEWS2 ≥ 5)
+              </div>
+              <div className="text-rose-200 mt-0.5">
+                {wardTelemetry
+                  .filter(b => b.riskLevel === 'critical')
+                  .map(b => `${b.bedCode} (${b.patientName}): HR ${b.heartRate} bpm, SpO2 ${b.spo2}%, NEWS2 ${b.news2Score}`)
+                  .join(' • ')}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {wardTelemetry[0] && onSelectPatientMrin && (
+              <button
+                type="button"
+                onClick={() => {
+                  const crit = wardTelemetry.find(b => b.riskLevel === 'critical');
+                  if (crit) onSelectPatientMrin(crit.patientMrin);
+                }}
+                className="px-3 py-1.5 rounded-xl bg-white text-rose-950 font-black text-xs"
+              >
+                Inspect Chart
+              </button>
+            )}
+            {onNavigateToNurse && (
+              <button
+                type="button"
+                onClick={onNavigateToNurse}
+                className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs"
+              >
+                Open Nurse Ward
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+                {/* Live Patient-Booked Appointments & Pre-Visit Shared Documents */}
+                {(() => {
+                  const patientAppts = appointments.filter(a => a.patientMrin === currentPatient.mrin && a.status !== 'cancelled');
+                  const patientSharedDocs = sharedDocuments.filter(d => d.patientMrin === currentPatient.mrin);
+                  if (patientAppts.length === 0 && patientSharedDocs.length === 0) return null;
+                  return (
+                    <div className="p-4 rounded-2xl bg-indigo-950/35 border border-indigo-500/35 space-y-2.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-extrabold text-indigo-300 uppercase tracking-wider">
+                          Patient App Bookings &amp; Pre-Visit Shared Uploads
+                        </span>
+                        <span className="font-mono text-[10px] text-emerald-400">Live From Patient SuperApp</span>
+                      </div>
+                      {patientAppts.map(a => (
+                        <div key={a.id} className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <div>
+                            <strong className="text-white">{a.specialty}</strong>{' '}
+                            <span className="text-slate-400">({a.consultationMode === 'video' ? 'Video Consult' : a.chamberRoom})</span>
+                            <div className="text-[11px] text-slate-400">
+                              Booked for {a.bookedForName} • {a.appointmentDate} @ {a.timeSlot} {a.reason ? `• "${a.reason}"` : ''}
+                            </div>
+                          </div>
+                          <span className="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-[10px] font-bold uppercase">
+                            {a.status}
+                          </span>
+                        </div>
+                      ))}
+                      {patientSharedDocs.map(doc => (
+                        <div key={doc.id} className="p-2.5 rounded-xl bg-slate-950/80 border border-teal-500/30 flex items-center justify-between gap-2 text-xs">
+                          <div>
+                            <strong className="text-teal-300">Shared Pre-Visit Doc: {doc.title}</strong>
+                            <span className="text-[11px] text-slate-400 ml-2">({doc.category} • {doc.providerName})</span>
+                          </div>
+                          <span className="text-[10px] font-mono text-emerald-300">{doc.fileName}</span>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
+
+                {/* De-Congested Consultation Studio Switcher */}
+                <div className="grid grid-cols-3 gap-2 p-1.5 bg-slate-900/90 border border-slate-800 rounded-2xl">
+                  <button
+                    type="button"
+                    onClick={() => setConsultSubView('rx_studio')}
+                    className={`py-2.5 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 ${
+                      consultSubView === 'rx_studio'
+                        ? 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-lg'
+                        : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                    }`}
+                  >
+                    <Pill className="w-4 h-4" />
+                    <span>Rx Studio ({currentPatient.activePrescription.medicines.length})</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setConsultSubView('labs_vitals')}
+                    className={`py-2.5 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 ${
+                      consultSubView === 'labs_vitals'
+                        ? 'bg-gradient-to-r from-indigo-600 to-sky-600 text-white shadow-lg'
+                        : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                    }`}
+                  >
+                    <FlaskConical className="w-4 h-4" />
+                    <span>Labs &amp; Orders ({currentPatient.clinicLabReports.length + currentPatient.orderedDiagnosticTests.length})</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setConsultSubView('valerian_ai')}
+                    className={`py-2.5 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 ${
+                      consultSubView === 'valerian_ai'
+                        ? 'bg-gradient-to-r from-purple-600 to-cyan-600 text-white shadow-lg'
+                        : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                    }`}
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    <span>Valerian AI</span>
+                  </button>
+                </div>
+
                 {/* Valerian AI Clinical Co-Pilot Banner & Trigger */}
+                {consultSubView === 'valerian_ai' && (
                 <div className="p-5 rounded-2xl bg-gradient-to-r from-teal-950/80 via-slate-900 to-indigo-950/70 border border-teal-500/40 shadow-xl">
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
@@ -897,8 +1110,11 @@ export const DoctorPortal: React.FC<DoctorPortalProps> = ({
                     </div>
                   )}
                 </div>
+                )}
 
                 {/* Clinic Lab Reports Received Through the Web App */}
+                {consultSubView === 'labs_vitals' && (
+                <div className="space-y-6">
                 <div className="p-5 bg-slate-900/80 border border-slate-800 rounded-2xl">
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2">
@@ -1022,7 +1238,11 @@ export const DoctorPortal: React.FC<DoctorPortalProps> = ({
                   </form>
                 </div>
 
+                </div>
+                )}
+
                 {/* Active Prescribed Medicines List */}
+                {consultSubView === 'rx_studio' && (
                 <div className="p-5 bg-slate-900/80 border border-slate-800 rounded-2xl">
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2">
@@ -1113,6 +1333,26 @@ export const DoctorPortal: React.FC<DoctorPortalProps> = ({
                     )}
                   </div>
 
+                  <div className="mb-3 flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-xs">
+                    <span className="font-bold text-slate-400 shrink-0">Active Diagnosis:</span>
+                    <input
+                      type="text"
+                      value={currentPatient.activePrescription.diagnosis}
+                      onChange={e => {
+                        const updated: PatientRecord = {
+                          ...currentPatient,
+                          activePrescription: {
+                            ...currentPatient.activePrescription,
+                            diagnosis: e.target.value
+                          }
+                        };
+                        onUpdatePatient(updated);
+                      }}
+                      className="flex-1 px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-white font-semibold outline-none focus:border-teal-500"
+                    />
+                    <span className="text-[10px] font-mono text-emerald-400 shrink-0">Live Backend Sync</span>
+                  </div>
+
                   <div className="space-y-2.5">
                     {currentPatient.activePrescription.medicines.map((m, idx) => (
                       <div key={m.id} className="p-3 bg-slate-950 border border-slate-800/80 rounded-xl flex items-center justify-between gap-3">
@@ -1131,9 +1371,19 @@ export const DoctorPortal: React.FC<DoctorPortalProps> = ({
                           </div>
                         </div>
 
-                        <div className="text-right">
-                          <span className="text-xs font-bold text-slate-300">{m.durationDays} Days</span>
-                          <span className="block text-[10px] text-slate-500">Duration</span>
+                        <div className="flex items-center gap-3">
+                          <div className="text-right">
+                            <span className="text-xs font-bold text-slate-300">{m.durationDays} Days</span>
+                            <span className="block text-[10px] text-slate-500">Duration</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveMedicine(m.id)}
+                            title="Remove medicine from active prescription"
+                            className="p-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900 text-rose-400 border border-rose-500/30 transition"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
                         </div>
                       </div>
                     ))}
@@ -1195,6 +1445,7 @@ export const DoctorPortal: React.FC<DoctorPortalProps> = ({
                     </div>
                   </form>
                 </div>
+                )}
 
               </>
             )}
@@ -2423,6 +2674,65 @@ export const DoctorPortal: React.FC<DoctorPortalProps> = ({
       )}
 
       </div>
+
+      {/* Floating React Bits Clinical Dock */}
+      <Dock
+        style={{ position: 'fixed', bottom: 14, left: 'calc(50% + 32px)' }}
+        baseItemSize={44}
+        magnification={62}
+        panelHeight={58}
+        items={[
+          {
+            icon: <Users className="w-5 h-5" />,
+            label: 'Consultation Cockpit',
+            active: activeTab === 'patients',
+            badge: filteredPatients.length,
+            onClick: () => setActiveTab('patients')
+          },
+          {
+            icon: <Pill className="w-5 h-5 text-emerald-400" />,
+            label: 'Rx Protocols & Diets',
+            active: activeTab === 'templates',
+            onClick: () => setActiveTab('templates')
+          },
+          {
+            icon: <Activity className="w-5 h-5 text-amber-400" />,
+            label: 'Clinical Calculators',
+            active: activeTab === 'calculators',
+            onClick: () => setActiveTab('calculators')
+          },
+          {
+            icon: <Heart className="w-5 h-5 text-rose-400" />,
+            label: 'Biomarker Trajectory',
+            active: activeTab === 'biomarkers',
+            onClick: () => setActiveTab('biomarkers')
+          },
+          {
+            icon: <FileText className="w-5 h-5 text-sky-400" />,
+            label: 'Certificates & Referrals',
+            active: activeTab === 'certificates',
+            onClick: () => setActiveTab('certificates')
+          },
+          {
+            icon: <BookOpen className="w-5 h-5 text-cyan-400" />,
+            label: 'MediDictionary',
+            active: activeTab === 'dictionary',
+            onClick: () => setActiveTab('dictionary')
+          },
+          {
+            icon: <Sparkles className="w-5 h-5 text-purple-400" />,
+            label: 'Digital Twin & PGx',
+            active: activeTab === 'digital_twin',
+            onClick: () => setActiveTab('digital_twin')
+          },
+          { separator: true },
+          {
+            icon: <Lock className="w-5 h-5 text-rose-300" />,
+            label: 'Lock Chamber',
+            onClick: handleLockChamber
+          }
+        ]}
+      />
     </div>
   );
 };

@@ -1,47 +1,51 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Stethoscope, Users, Pill, Bell, FileText, Sparkles, 
-  Calendar, Key, ShieldCheck, Heart, ArrowRightLeft, QrCode, LogIn,
-  Smartphone, ExternalLink
+import React, { useState, useEffect, useRef, Suspense } from 'react';
+import {
+  ShieldCheck, Heart, Smartphone, ExternalLink
 } from 'lucide-react';
 import { AppSidebar, AppRoleId } from './components/common/AppSidebar';
 import { CommandMenu } from './components/common/CommandMenu';
 import { NotificationsPopover } from './components/common/NotificationsPopover';
 import { PwaExtensionBanner } from './components/common/PwaExtensionBanner';
 import { CentralLaunchpad } from './components/launchpad/CentralLaunchpad';
-import { ReceptionistPortal } from './components/receptionist/ReceptionistPortal';
-import { AssistantPortal } from './components/assistant/AssistantPortal';
-import { DoctorPortal } from './components/doctor/DoctorPortal';
-import { DiagnosticLabPortal } from './components/lab/DiagnosticLabPortal';
-import { PatientPortal } from './components/patient/PatientPortal';
-import { MaintenancePortal } from './components/maintenance/MaintenancePortal';
-import { CentralHubSystem } from './components/central/CentralHubSystem';
-import { PharmacyPortal } from './components/pharmacy/PharmacyPortal';
 import { AuthModal } from './components/common/AuthModal';
 import { ApiKeyModal } from './components/ApiKeyModal';
-import { EmergencyFirstAidSuite } from './components/emergency/EmergencyFirstAidSuite';
-import { EmergencyTurjumanModal } from './components/emergency/EmergencyTurjumanModal';
-import { ClinicSenseModal } from './components/triage/ClinicSenseModal';
-import { HospitalBedGeoDispatchModal } from './components/dispatch/HospitalBedGeoDispatchModal';
-import { AiAppointmentSchedulerModal } from './components/operations/AiAppointmentSchedulerModal';
-import { SmartBedsideMonitorModal } from './components/maintenance/SmartBedsideMonitorModal';
-import { CodeBlueCopilotModal } from './components/emergency/CodeBlueCopilotModal';
-import { MedicineInteractionCheckerModal } from './components/doctor/MedicineInteractionCheckerModal';
-import { AiDiagnosticScreeningModal } from './components/diagnostics/AiDiagnosticScreeningModal';
-import { DischargeSummaryGeneratorModal } from './components/doctor/DischargeSummaryGeneratorModal';
-import { AdvocateGptCaregiverModal } from './components/patient/AdvocateGptCaregiverModal';
-import { MentalHealthChatbotModal } from './components/mental/MentalHealthChatbotModal';
-import { AmbulanceRouteOptimizerModal } from './components/emergency/AmbulanceRouteOptimizerModal';
-import { RemotePatientMonitoringModal } from './components/patient/RemotePatientMonitoringModal';
-import { SmartPillReminderModal } from './components/patient/SmartPillReminderModal';
-import { DiseaseOutbreakPredictorModal } from './components/epidemiology/DiseaseOutbreakPredictorModal';
-import { BloodBankConnectorModal } from './components/blood/BloodBankConnectorModal';
-import { HealthcareFraudDetectionModal } from './components/finance/HealthcareFraudDetectionModal';
 import { LanguageSwitcher } from './components/common/LanguageSwitcher';
-import { AiXrayDiagnosticModal } from './components/lab/AiXrayDiagnosticModal';
-import { VirtualConsultationModal } from './components/telemedicine/VirtualConsultationModal';
-import { AiArchitecturePipelineModal } from './components/studio/AiArchitecturePipelineModal';
-import { ClinicalImpactModal } from './components/studio/ClinicalImpactModal';
+import { AppToastContainer } from './components/common/AppToast';
+
+const lazyNamed = <T extends React.ComponentType<any>>(
+  loader: () => Promise<Record<string, any>>,
+  exportName: string
+) => React.lazy(() => loader().then(m => ({ default: m[exportName] as T })));
+
+const ReceptionistPortal = lazyNamed(() => import('./components/receptionist/ReceptionistPortal'), 'ReceptionistPortal');
+const AssistantPortal = lazyNamed(() => import('./components/assistant/AssistantPortal'), 'AssistantPortal');
+const DoctorPortal = lazyNamed(() => import('./components/doctor/DoctorPortal'), 'DoctorPortal');
+const DiagnosticLabPortal = lazyNamed(() => import('./components/lab/DiagnosticLabPortal'), 'DiagnosticLabPortal');
+const PatientPortal = lazyNamed(() => import('./components/patient/PatientPortal'), 'PatientPortal');
+const MaintenancePortal = lazyNamed(() => import('./components/maintenance/MaintenancePortal'), 'MaintenancePortal');
+const CentralHubSystem = lazyNamed(() => import('./components/central/CentralHubSystem'), 'CentralHubSystem');
+const PharmacyPortal = lazyNamed(() => import('./components/pharmacy/PharmacyPortal'), 'PharmacyPortal');
+
+const EmergencyFirstAidSuite = lazyNamed(() => import('./components/emergency/EmergencyFirstAidSuite'), 'EmergencyFirstAidSuite');
+const EmergencyTurjumanModal = lazyNamed(() => import('./components/emergency/EmergencyTurjumanModal'), 'EmergencyTurjumanModal');
+const ClinicSenseModal = lazyNamed(() => import('./components/triage/ClinicSenseModal'), 'ClinicSenseModal');
+const HospitalBedGeoDispatchModal = lazyNamed(() => import('./components/dispatch/HospitalBedGeoDispatchModal'), 'HospitalBedGeoDispatchModal');
+const AiAppointmentSchedulerModal = lazyNamed(() => import('./components/operations/AiAppointmentSchedulerModal'), 'AiAppointmentSchedulerModal');
+const SmartBedsideMonitorModal = lazyNamed(() => import('./components/maintenance/SmartBedsideMonitorModal'), 'SmartBedsideMonitorModal');
+const CodeBlueCopilotModal = lazyNamed(() => import('./components/emergency/CodeBlueCopilotModal'), 'CodeBlueCopilotModal');
+const MedicineInteractionCheckerModal = lazyNamed(() => import('./components/doctor/MedicineInteractionCheckerModal'), 'MedicineInteractionCheckerModal');
+const AiDiagnosticScreeningModal = lazyNamed(() => import('./components/diagnostics/AiDiagnosticScreeningModal'), 'AiDiagnosticScreeningModal');
+const DischargeSummaryGeneratorModal = lazyNamed(() => import('./components/doctor/DischargeSummaryGeneratorModal'), 'DischargeSummaryGeneratorModal');
+const AdvocateGptCaregiverModal = lazyNamed(() => import('./components/patient/AdvocateGptCaregiverModal'), 'AdvocateGptCaregiverModal');
+const MentalHealthChatbotModal = lazyNamed(() => import('./components/mental/MentalHealthChatbotModal'), 'MentalHealthChatbotModal');
+const AmbulanceRouteOptimizerModal = lazyNamed(() => import('./components/emergency/AmbulanceRouteOptimizerModal'), 'AmbulanceRouteOptimizerModal');
+const RemotePatientMonitoringModal = lazyNamed(() => import('./components/patient/RemotePatientMonitoringModal'), 'RemotePatientMonitoringModal');
+const SmartPillReminderModal = lazyNamed(() => import('./components/patient/SmartPillReminderModal'), 'SmartPillReminderModal');
+const DiseaseOutbreakPredictorModal = lazyNamed(() => import('./components/epidemiology/DiseaseOutbreakPredictorModal'), 'DiseaseOutbreakPredictorModal');
+const BloodBankConnectorModal = lazyNamed(() => import('./components/blood/BloodBankConnectorModal'), 'BloodBankConnectorModal');
+const HealthcareFraudDetectionModal = lazyNamed(() => import('./components/finance/HealthcareFraudDetectionModal'), 'HealthcareFraudDetectionModal');
+const AiArchitecturePipelineModal = lazyNamed(() => import('./components/studio/AiArchitecturePipelineModal'), 'AiArchitecturePipelineModal');
+const ClinicalImpactModal = lazyNamed(() => import('./components/studio/ClinicalImpactModal'), 'ClinicalImpactModal');
 
 import { INITIAL_PATIENTS, PatientRecord, ClinicLabReport } from './data/patientsDatabase';
 import { 
@@ -50,17 +54,120 @@ import {
   INITIAL_BEDS, HospitalBed,
   INITIAL_NOTIFICATIONS, HospitalNotification,
   INITIAL_AUDIT_LOGS, AuditLogItem,
+  INITIAL_PHARMACY_INVENTORY, PharmacyMedicineItem,
+  INITIAL_STAT_REQUESTS, StatMedicationRequest,
+  INITIAL_NARCOTICS_LEDGER, NarcoticsLedgerItem,
+  INITIAL_COLD_CHAIN_LOGS, ColdChainLogEntry,
+  INITIAL_VISITOR_PASSES, VisitorGatePass,
+  INITIAL_CASHIER_DEPOSITS, CashierDepositSlip,
+  INITIAL_PANIC_CALLS, CriticalPanicCallLog,
+  INITIAL_BLOOD_BANK, BloodBankUnit,
+  PharmacyInvoice,
   loadStoredData, saveStoredData
 } from './data/hospitalStore';
 import { DiagnosticTestItem } from './data/diagnosticTestDatabase';
-import { getGeminiApiKey } from './services/valerianAI';
+import {
+  HospitalFullState,
+  PatientAppointment,
+  PatientDocument,
+  WardTelemetryItem,
+  WardAlertRequest,
+  OtSuiteCase,
+  ClinicalIncidentItem,
+  bootstrapBackend,
+  fetchHospitalState,
+  subscribeHospitalEvents,
+  createPatientApi,
+  updatePatientApi,
+  saveDoctorPrescriptionApi,
+  deletePatientApi,
+  completeTriageApi,
+  createLabOrderApi,
+  updateLabOrderApi,
+  admitBedApi,
+  dischargeBedApi,
+  pharmacyCheckoutApi,
+  createStatRequestApi,
+  updateStatRequestApi,
+  createNarcoticsEntryApi,
+  createCashierDepositApi,
+  createVisitorPassApi,
+  markNotificationsReadApi,
+  triggerWardAnomalyApi,
+  resolveWardAlertApi,
+  saveOtCaseApi,
+  saveIncidentApi,
+  createPanicLogApi,
+  issueBloodUnitApi
+} from './services/hospitalApi';
+
+const ROLE_PATH_MAP: Record<AppRoleId, string> = {
+  launchpad: '/',
+  receptionist: '/reception',
+  assistant: '/triage',
+  doctor: '/doctor',
+  lab: '/lab',
+  patient: '/patient',
+  maintenance: '/ops',
+  central_hub: '/hub',
+  pharmacy: '/pharmacy'
+};
+
+function resolveRoleFromLocation(): AppRoleId {
+  if (typeof window === 'undefined') return 'launchpad';
+  const params = new URLSearchParams(window.location.search);
+  const sectorParam = params.get('sector');
+  const pathname = window.location.pathname.toLowerCase();
+  const lookup = (sectorParam || pathname).replace(/^\/+/, '').toLowerCase();
+  switch (lookup) {
+    case 'reception':
+    case 'receptionist':
+      return 'receptionist';
+    case 'triage':
+    case 'assistant':
+      return 'assistant';
+    case 'doctor':
+      return 'doctor';
+    case 'lab':
+      return 'lab';
+    case 'patient':
+      return 'patient';
+    case 'ops':
+    case 'maintenance':
+      return 'maintenance';
+    case 'hub':
+    case 'central_hub':
+      return 'central_hub';
+    case 'pharmacy':
+      return 'pharmacy';
+    default:
+      return 'launchpad';
+  }
+}
 
 export function App() {
-  // Current active role across the Vitality-OS portals
-  const [activeRole, setActiveRole] = useState<AppRoleId>('launchpad');
+  // Current active role across decoupled Vitality-OS sectors (URL-driven)
+  const [activeRole, setActiveRoleState] = useState<AppRoleId>(() => resolveRoleFromLocation());
   const [activeDoctorName, setActiveDoctorName] = useState<string>('Dr. Marcus Vance (Cardiologist)');
+  const [backendConnected, setBackendConnected] = useState<boolean>(false);
 
-  // Master Data State with LocalStorage Persistence
+  const setActiveRole = (role: AppRoleId) => {
+    setActiveRoleState(role);
+    if (typeof window !== 'undefined') {
+      const targetPath = ROLE_PATH_MAP[role] || '/';
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({ role }, '', targetPath);
+      }
+    }
+  };
+
+  useEffect(() => {
+    const onPopState = () => setActiveRoleState(resolveRoleFromLocation());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  // Master Data State (Local SQLite Primary + LocalStorage Fallback)
   const [patients, setPatients] = useState<PatientRecord[]>(() => 
     loadStoredData('vitality_patients', INITIAL_PATIENTS)
   );
@@ -81,6 +188,91 @@ export function App() {
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>(() => 
     loadStoredData('vitality_audit_logs', INITIAL_AUDIT_LOGS)
   );
+  const [pharmacyInventory, setPharmacyInventory] = useState<PharmacyMedicineItem[]>(INITIAL_PHARMACY_INVENTORY);
+  const [statRequests, setStatRequests] = useState<StatMedicationRequest[]>(INITIAL_STAT_REQUESTS);
+  const [narcoticsLedger, setNarcoticsLedger] = useState<NarcoticsLedgerItem[]>(INITIAL_NARCOTICS_LEDGER);
+  const [coldChainLogs, setColdChainLogs] = useState<ColdChainLogEntry[]>(INITIAL_COLD_CHAIN_LOGS);
+  const [visitorPasses, setVisitorPasses] = useState<VisitorGatePass[]>(INITIAL_VISITOR_PASSES);
+  const [cashierDeposits, setCashierDeposits] = useState<CashierDepositSlip[]>(INITIAL_CASHIER_DEPOSITS);
+  const [appointments, setAppointments] = useState<PatientAppointment[]>([]);
+  const [sharedDocuments, setSharedDocuments] = useState<PatientDocument[]>([]);
+  const [wardTelemetry, setWardTelemetry] = useState<WardTelemetryItem[]>([]);
+  const [wardAlerts, setWardAlerts] = useState<WardAlertRequest[]>([]);
+  const [otCases, setOtCases] = useState<OtSuiteCase[]>([]);
+  const [incidents, setIncidents] = useState<ClinicalIncidentItem[]>([]);
+  const [panicLogs, setPanicLogs] = useState<CriticalPanicCallLog[]>(INITIAL_PANIC_CALLS);
+  const [bloodBank, setBloodBank] = useState<BloodBankUnit[]>(INITIAL_BLOOD_BANK);
+
+  const applyServerState = (state: HospitalFullState | null) => {
+    if (!state) return;
+    if (Array.isArray(state.patients) && state.patients.length > 0) setPatients(state.patients);
+    if (Array.isArray(state.triageQueue)) setTriageQueue(state.triageQueue);
+    if (Array.isArray(state.labOrders)) setLabOrders(state.labOrders);
+    if (Array.isArray(state.beds)) setBeds(state.beds);
+    if (Array.isArray(state.notifications)) setNotifications(state.notifications);
+    if (Array.isArray(state.auditLogs)) setAuditLogs(state.auditLogs);
+    if (Array.isArray(state.pharmacyInventory) && state.pharmacyInventory.length > 0) setPharmacyInventory(state.pharmacyInventory);
+    if (Array.isArray(state.statRequests)) setStatRequests(state.statRequests);
+    if (Array.isArray(state.narcoticsLedger)) setNarcoticsLedger(state.narcoticsLedger);
+    if (Array.isArray(state.coldChainLogs) && state.coldChainLogs.length > 0) setColdChainLogs(state.coldChainLogs);
+    if (Array.isArray(state.visitorPasses)) setVisitorPasses(state.visitorPasses);
+    if (Array.isArray(state.cashierDeposits)) setCashierDeposits(state.cashierDeposits);
+    if (Array.isArray(state.appointments)) setAppointments(state.appointments);
+    if (Array.isArray(state.sharedDocuments)) setSharedDocuments(state.sharedDocuments);
+    if (Array.isArray(state.wardTelemetry)) setWardTelemetry(state.wardTelemetry);
+    if (Array.isArray(state.wardAlerts)) setWardAlerts(state.wardAlerts);
+    if (Array.isArray(state.otCases) && state.otCases.length > 0) setOtCases(state.otCases);
+    if (Array.isArray(state.incidents) && state.incidents.length > 0) setIncidents(state.incidents);
+    if (Array.isArray(state.panicLogs) && state.panicLogs.length > 0) setPanicLogs(state.panicLogs);
+    if (Array.isArray(state.bloodBank) && state.bloodBank.length > 0) setBloodBank(state.bloodBank);
+    setBackendConnected(true);
+  };
+
+  // Boot & Real-Time SSE Synchronization against Local SQLite Server
+  useEffect(() => {
+    let active = true;
+
+    bootstrapBackend({
+      triageQueue: INITIAL_TRIAGE_DOSSIERS,
+      labOrders: INITIAL_LAB_ORDERS,
+      beds: INITIAL_BEDS,
+      notifications: INITIAL_NOTIFICATIONS,
+      auditLogs: INITIAL_AUDIT_LOGS,
+      pharmacyInventory: INITIAL_PHARMACY_INVENTORY,
+      statRequests: INITIAL_STAT_REQUESTS,
+      narcoticsLedger: INITIAL_NARCOTICS_LEDGER,
+      coldChainLogs: INITIAL_COLD_CHAIN_LOGS,
+      visitorPasses: INITIAL_VISITOR_PASSES,
+      cashierDeposits: INITIAL_CASHIER_DEPOSITS,
+      panicLogs: INITIAL_PANIC_CALLS,
+      bloodBank: INITIAL_BLOOD_BANK
+    }).then((state) => {
+      if (active && state) applyServerState(state);
+    });
+
+    const unsubscribe = subscribeHospitalEvents(
+      (evt) => {
+        if (!active || !evt.type || evt.type === 'connected') return;
+        if (evt.type === 'ward:telemetry') {
+          const payload = evt.payload as { telemetry?: WardTelemetryItem[]; alerts?: WardAlertRequest[] } | undefined;
+          if (payload?.telemetry) setWardTelemetry(payload.telemetry);
+          if (payload?.alerts) setWardAlerts(payload.alerts);
+          return;
+        }
+        fetchHospitalState().then((fresh) => {
+          if (active && fresh) applyServerState(fresh);
+        });
+      },
+      (connected) => {
+        if (active) setBackendConnected(connected);
+      }
+    );
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
 
   // Sync state changes to LocalStorage
   useEffect(() => {
@@ -135,45 +327,56 @@ export function App() {
   const [isClinicalImpactOpen, setIsClinicalImpactOpen] = useState(false);
   
   const [notificationBanner, setNotificationBanner] = useState<string | null>(null);
+  const [sectorSubTabs, setSectorSubTabs] = useState<{
+    reception?: 'registration' | 'cashier' | 'visitors' | 'doctors' | 'emergency';
+    lab?: 'worklist' | 'home_collection' | 'lims' | 'qc' | 'panic' | 'bloodbank';
+    ops?: 'beds' | 'ot' | 'incidents' | 'codes';
+    pharmacy?: 'pos' | 'dispenser' | 'stat' | 'inventory' | 'narcotics' | 'coldchain' | 'po';
+  }>({});
+
+  const openModuleRoute = (role: AppRoleId, subTab?: string) => {
+    if (subTab) {
+      setSectorSubTabs(prev => ({
+        ...prev,
+        ...(role === 'receptionist' ? { reception: subTab as any } : {}),
+        ...(role === 'lab' ? { lab: subTab as any } : {}),
+        ...(role === 'maintenance' ? { ops: subTab as any } : {}),
+        ...(role === 'pharmacy' ? { pharmacy: subTab as any } : {})
+      }));
+    }
+    setActiveRole(role);
+  };
 
   const activePatient = patients.find(p => p.mrin === activePatientMrin) || patients[0];
 
-  // 1. Receptionist Registers Patient -> adds to patients and queues in Assistant Triage
+  // 1. Receptionist Registers Patient -> persists in SQLite & queues in Assistant Triage
   const handleRegisterPatient = (newPatient: PatientRecord, initialDossier: TriageDossier) => {
     setPatients(prev => [newPatient, ...prev]);
     setTriageQueue(prev => [initialDossier, ...prev]);
     setActivePatientMrin(newPatient.mrin);
 
-    // Broadcast notification to Assistant
-    const newNotif: HospitalNotification = {
-      id: `notif-${Date.now()}`,
-      title: `New Patient Registered: ${newPatient.fullName}`,
-      message: `Token ${initialDossier.tokenNumber} waiting for vitals intake in Anteroom.`,
-      type: 'triage',
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      read: false,
-      targetRole: 'assistant'
-    };
-    setNotifications(prev => [newNotif, ...prev]);
-
-    // Add Audit Log
-    const log: AuditLogItem = {
-      id: `aud-${Date.now()}`,
-      timestamp: new Date().toLocaleTimeString(),
-      actor: 'Receptionist Desk',
-      role: 'Admissions Officer',
-      action: 'REGISTERED_NEW_PATIENT',
-      details: `Issued token ${initialDossier.tokenNumber} for ${newPatient.fullName}`,
-      mrin: newPatient.mrin
-    };
-    setAuditLogs(prev => [log, ...prev]);
+    createPatientApi(newPatient, initialDossier).then(state => {
+      if (state) {
+        applyServerState(state);
+      } else {
+        const newNotif: HospitalNotification = {
+          id: `notif-${Date.now()}`,
+          title: `New Patient Registered: ${newPatient.fullName}`,
+          message: `Token ${initialDossier.tokenNumber} waiting for vitals intake in Anteroom.`,
+          type: 'triage',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          read: false,
+          targetRole: 'assistant'
+        };
+        setNotifications(prev => [newNotif, ...prev]);
+      }
+    });
   };
 
-  // 2. Assistant Completes Triage -> updates dossier and dispatches to Doctor Chamber
+  // 2. Assistant Completes Triage -> persists vitals & dispatches to Doctor Chamber
   const handleCompleteTriage = (completedDossier: TriageDossier) => {
     setTriageQueue(prev => prev.map(d => d.id === completedDossier.id ? completedDossier : d));
 
-    // Sync newly measured physical vitals directly into the patient's record
     setPatients(prev => prev.map(p => {
       if (p.mrin === completedDossier.patientMrin) {
         return {
@@ -198,21 +401,29 @@ export function App() {
       setActiveDoctorName(completedDossier.assignedDoctorName);
     }
 
-    const newNotif: HospitalNotification = {
-      id: `notif-${Date.now()}`,
-      title: `Triage Dossier Dispatched: ${completedDossier.patientName}`,
-      message: `Vitals recorded (BP ${completedDossier.vitals.bloodPressureSys}/${completedDossier.vitals.bloodPressureDia}). Ready for ${completedDossier.assignedDoctorName}.`,
-      type: 'triage',
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      read: false,
-      targetRole: 'doctor'
-    };
-    setNotifications(prev => [newNotif, ...prev]);
+    completeTriageApi(completedDossier).then(state => {
+      if (state) applyServerState(state);
+    });
   };
 
-  // 3. Doctor updates patient record
+  // 3. Doctor / Staff updates patient record & syncs prescriptions to SQLite + all terminals
   const handleUpdatePatient = (updated: PatientRecord) => {
+    const existing = patients.find(p => p.mrin === updated.mrin);
+    const rxChanged =
+      !existing ||
+      JSON.stringify(existing.activePrescription) !== JSON.stringify(updated.activePrescription);
+
     setPatients(prev => prev.map(p => (p.mrin === updated.mrin ? updated : p)));
+
+    if (rxChanged && updated.activePrescription) {
+      saveDoctorPrescriptionApi(updated.mrin, updated.activePrescription, activeDoctorName).then(res => {
+        if (res?.state) applyServerState(res.state);
+      });
+    } else {
+      updatePatientApi(updated).then(state => {
+        if (state) applyServerState(state);
+      });
+    }
   };
 
   // Delete patient record
@@ -220,6 +431,9 @@ export function App() {
     setPatients(prev => prev.filter(p => p.mrin !== mrin));
     setTriageQueue(prev => prev.filter(d => d.patientMrin !== mrin));
     setLabOrders(prev => prev.filter(o => o.patientMrin !== mrin));
+    deletePatientApi(mrin).then(state => {
+      if (state) applyServerState(state);
+    });
     setNotificationBanner(`Patient record ${mrin} deleted from hospital registry.`);
     setTimeout(() => setNotificationBanner(null), 3000);
   };
@@ -235,13 +449,16 @@ export function App() {
       department: test.department,
       patientMrin: targetPatient.mrin,
       patientName: targetPatient.fullName,
-      doctorName: 'Dr. Marcus Vance (Cardiologist)',
+      doctorName: activeDoctorName,
       priority: 'urgent',
       orderedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       status: 'ordered',
       priceBDT: test.priceBDT
     };
     setLabOrders(prev => [newOrder, ...prev]);
+    createLabOrderApi(newOrder).then(state => {
+      if (state) applyServerState(state);
+    });
   };
 
   const handleUpdateLabOrderStatus = (
@@ -266,8 +483,11 @@ export function App() {
       return o;
     }));
 
-    // If verified, sync official lab report directly into Patient's medical records
-    if (status === 'verified' && targetOrder) {
+    updateLabOrderApi(orderId, status, results, isPanic).then(state => {
+      if (state) applyServerState(state);
+    });
+
+    if (status === 'verified' && targetOrder && !backendConnected) {
       const newReport: ClinicLabReport = {
         id: `rep-${Date.now()}`,
         title: targetOrder.testName,
@@ -296,19 +516,6 @@ export function App() {
         return p;
       }));
     }
-
-    if (isPanic) {
-      const panicNotif: HospitalNotification = {
-        id: `notif-${Date.now()}`,
-        title: `CRITICAL PANIC VALUE: Order ${orderId}`,
-        message: `High risk values flagged on test results. Immediate doctor review required.`,
-        type: 'lab_panic',
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        read: false,
-        targetRole: 'doctor'
-      };
-      setNotifications(prev => [panicNotif, ...prev]);
-    }
   };
 
   // 5. Maintenance Bed Admission and Discharge
@@ -327,17 +534,9 @@ export function App() {
       }
       return b;
     }));
-
-    const admitNotif: HospitalNotification = {
-      id: `notif-${Date.now()}`,
-      title: `Bed Admission: ${bedId}`,
-      message: `${patient.fullName} admitted with diagnosis "${diagnosis}". O2 mode: ${oxygenMode}.`,
-      type: 'bed',
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      read: false,
-      targetRole: 'maintenance'
-    };
-    setNotifications(prev => [admitNotif, ...prev]);
+    admitBedApi(bedId, patient, diagnosis, oxygenMode).then(state => {
+      if (state) applyServerState(state);
+    });
   };
 
   const handleDischargeBed = (bedId: string) => {
@@ -355,6 +554,9 @@ export function App() {
       }
       return b;
     }));
+    dischargeBedApi(bedId).then(state => {
+      if (state) applyServerState(state);
+    });
   };
 
   // 6. Doctor Orders Test Directly to Lab
@@ -375,6 +577,55 @@ export function App() {
       priceBDT: 850
     };
     setLabOrders(prev => [newOrder, ...prev]);
+    createLabOrderApi(newOrder).then(state => {
+      if (state) applyServerState(state);
+    });
+  };
+
+  // Pharmacy & Receptionist Connected Handlers
+  const handlePharmacyCheckout = (invoice: PharmacyInvoice, cartItems: { id: string; quantity: number }[]) => {
+    setPharmacyInventory(prev => prev.map(med => {
+      const bought = cartItems.find(c => c.id === med.id);
+      return bought ? { ...med, stockUnits: Math.max(0, med.stockUnits - bought.quantity) } : med;
+    }));
+    pharmacyCheckoutApi(invoice, cartItems).then(state => {
+      if (state) applyServerState(state);
+    });
+  };
+
+  const handleCreateStatRequest = (reqItem: StatMedicationRequest) => {
+    setStatRequests(prev => [reqItem, ...prev]);
+    createStatRequestApi(reqItem).then(state => {
+      if (state) applyServerState(state);
+    });
+  };
+
+  const handleDispenseStat = (id: string) => {
+    setStatRequests(prev => prev.map(s => s.id === id ? { ...s, status: 'dispensed' } : s));
+    updateStatRequestApi(id, 'dispensed').then(state => {
+      if (state) applyServerState(state);
+    });
+  };
+
+  const handleAddNarcoticsEntry = (entry: NarcoticsLedgerItem) => {
+    setNarcoticsLedger(prev => [entry, ...prev]);
+    createNarcoticsEntryApi(entry).then(state => {
+      if (state) applyServerState(state);
+    });
+  };
+
+  const handleAddCashierDeposit = (deposit: CashierDepositSlip) => {
+    setCashierDeposits(prev => [deposit, ...prev]);
+    createCashierDepositApi(deposit).then(state => {
+      if (state) applyServerState(state);
+    });
+  };
+
+  const handleAddVisitorPass = (pass: VisitorGatePass) => {
+    setVisitorPasses(prev => [pass, ...prev]);
+    createVisitorPassApi(pass).then(state => {
+      if (state) applyServerState(state);
+    });
   };
 
   // 7. Role Authentication / Switching
@@ -400,6 +651,93 @@ export function App() {
   };
 
   const unreadNotifCount = notifications.filter(n => !n.read).length;
+  const hasWardDistress = wardTelemetry.some(b => b.anomalyActive || b.news2Score >= 5);
+
+  const handleTriggerAnomaly = (bedCode = 'B-102', active?: boolean) => {
+    const nextActive = typeof active === 'boolean' ? active : !hasWardDistress;
+    triggerWardAnomalyApi(bedCode, nextActive).then((res) => {
+      if (!res) return;
+      setWardTelemetry(res.telemetry);
+      setWardAlerts(res.alerts);
+      setNotificationBanner(
+        nextActive
+          ? `Demo Alert Active: Bed ${bedCode} in distress (NEWS2 critical).`
+          : `All Smart Ward beds stabilized.`
+      );
+      setTimeout(() => setNotificationBanner(null), 4000);
+    });
+  };
+
+  const handleResolveWardAlert = (id: string) => {
+    resolveWardAlertApi(id).then((res) => {
+      if (!res) return;
+      if (Array.isArray(res.alerts)) setWardAlerts(res.alerts);
+      if (Array.isArray(res.telemetry)) setWardTelemetry(res.telemetry);
+      setNotificationBanner(
+        `Resolved ${res.alert.bedCode} alert in ${res.alert.responseSeconds ?? 0}s.`
+      );
+      setTimeout(() => setNotificationBanner(null), 3500);
+    });
+  };
+
+  const handleSaveOtCase = (item: OtSuiteCase) => {
+    setOtCases(prev => (prev.some(c => c.id === item.id) ? prev.map(c => (c.id === item.id ? item : c)) : [item, ...prev]));
+    saveOtCaseApi(item).then(state => {
+      if (state) applyServerState(state);
+    });
+  };
+
+  const handleSaveIncident = (item: ClinicalIncidentItem) => {
+    setIncidents(prev => (prev.some(i => i.id === item.id) ? prev.map(i => (i.id === item.id ? item : i)) : [item, ...prev]));
+    saveIncidentApi(item).then(state => {
+      if (state) applyServerState(state);
+    });
+  };
+
+  const handleAddPanicLog = (log: CriticalPanicCallLog) => {
+    setPanicLogs(prev => [log, ...prev]);
+    createPanicLogApi(log).then(state => {
+      if (state) applyServerState(state);
+    });
+  };
+
+  const handleIssueBloodUnit = (bloodGroup: BloodBankUnit['bloodGroup']) => {
+    setBloodBank(prev =>
+      prev.map(b => {
+        if (b.bloodGroup !== bloodGroup || b.prbcUnits <= 0) return b;
+        const nextUnits = b.prbcUnits - 1;
+        return { ...b, prbcUnits: nextUnits, status: nextUnits <= 2 ? 'Critical Shortage' : 'Optimal' };
+      })
+    );
+    issueBloodUnitApi(bloodGroup).then(state => {
+      if (state) applyServerState(state);
+    });
+  };
+
+  const triggerAnomalyRef = useRef(handleTriggerAnomaly);
+  triggerAnomalyRef.current = handleTriggerAnomaly;
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.altKey && (e.key === 'd' || e.key === 'D')) {
+        e.preventDefault();
+        triggerAnomalyRef.current('B-102');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const navRolePills: { id: AppRoleId; label: string }[] = [
+    { id: 'launchpad', label: 'Hub' },
+    { id: 'patient', label: 'Patient' },
+    { id: 'assistant', label: 'Nurse Ward' },
+    { id: 'doctor', label: 'Doctor' },
+    { id: 'lab', label: 'Smart Lab' },
+    { id: 'receptionist', label: 'Front Desk' },
+    { id: 'pharmacy', label: 'Pharmacy' },
+    { id: 'maintenance', label: 'Ops' }
+  ];
 
   return (
     <div className="min-h-screen bg-[#0b0f17] text-slate-100 flex flex-col font-['Plus_Jakarta_Sans',sans-serif]">
@@ -423,31 +761,67 @@ export function App() {
       )}
 
       {/* Top Clinical Integrity & Hospital Navigation Ribbon */}
-      <div className="pl-16 bg-slate-950/95 backdrop-blur border-b border-slate-800/80 px-6 py-2.5 flex items-center justify-between text-xs text-slate-300 z-30 relative">
-        <div className="flex items-center gap-3">
-          <span className="font-extrabold text-white text-sm tracking-tight flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            Dhaka Central Medical College &amp; Hospital (DCMCH)
+      <div className="pl-20 pr-4 sm:pl-20 sm:pr-6 bg-slate-950/95 backdrop-blur border-b border-slate-800/80 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300 z-30 relative">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setActiveRole('launchpad')}
+            className="px-2.5 py-1 rounded-lg bg-teal-500/15 border border-teal-400/30 text-teal-300 font-black text-xs tracking-tight hover:bg-teal-500/25 transition"
+          >
+            Vitality-OS
+          </button>
+          <span className="font-extrabold text-white text-xs sm:text-sm tracking-tight flex items-center gap-1.5">
+            <span className={`w-2 h-2 rounded-full ${backendConnected ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+            <span className="hidden sm:inline">Dhaka Central Medical College</span>
           </span>
-          <span className="hidden md:inline text-slate-600">|</span>
-          <span className="hidden md:inline text-emerald-400 font-mono text-[11px] font-bold">
-            Hospital Information System (HIS) v3.4
-          </span>
+
+          {/* Judge Instant Role Switcher Pills */}
+          <div className="flex items-center gap-1 bg-slate-900/90 border border-slate-800 rounded-xl p-1 overflow-x-auto max-w-full">
+            {navRolePills.map(pill => {
+              const isCurrent = activeRole === pill.id;
+              return (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setActiveRole(pill.id)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition shrink-0 ${
+                    isCurrent
+                      ? 'bg-teal-500 text-slate-950 font-black shadow-sm'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <button
-            onClick={() => setActiveRole('patient')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-[11px] transition shadow-sm ${
-              activeRole === 'patient'
-                ? 'bg-emerald-500 text-slate-950 font-black shadow-lg shadow-emerald-500/30'
-                : 'bg-emerald-950/60 hover:bg-emerald-900/80 border border-emerald-500/40 text-emerald-300'
+            type="button"
+            onClick={() => handleTriggerAnomaly('B-102')}
+            title="Toggle B-102 Distress Demo (Alt+D)"
+            className={`px-2.5 py-1.5 rounded-xl font-extrabold text-[11px] border transition flex items-center gap-1.5 ${
+              hasWardDistress
+                ? 'bg-rose-600 text-white border-rose-400 animate-pulse shadow-md'
+                : 'bg-slate-900 hover:bg-rose-950/60 text-rose-300 border-rose-500/40'
             }`}
-            title="Open Patient Mobile PWA & Smartphone Simulator"
+          >
+            <span>{hasWardDistress ? 'Stabilize B-102' : 'Demo: B-102 Distress'}</span>
+          </button>
+
+          <a
+            href={`/patient-portal-app/index.html?mrin=${encodeURIComponent(activePatient.mrin)}`}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-[11px] transition shadow-sm bg-emerald-950/60 hover:bg-emerald-900/80 border border-emerald-500/40 text-emerald-300"
+            title="Open Vitality Care Patient App"
           >
             <Smartphone className="w-3.5 h-3.5 text-emerald-400" />
-            <span>📱 Patient Mobile App</span>
-          </button>
+            <span>Vitality Care</span>
+            <ExternalLink className="w-3 h-3 opacity-75" />
+          </a>
 
           <LanguageSwitcher variant="ribbon" />
 
@@ -456,17 +830,24 @@ export function App() {
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/80 border border-rose-500/40 text-rose-300 font-bold text-[11px] transition shadow-sm"
           >
             <Heart className="w-3.5 h-3.5 text-rose-400 animate-pulse" />
-            <span>Emergency CPR &amp; 999</span>
+            <span>999</span>
           </button>
         </div>
       </div>
 
-      {/* Main View Router for all 9 Portals (pl-16 guarantees zero overlap with 64px fixed sidebar) */}
+      {/* Main View Router */}
       <main className="flex-1 w-full pl-16">
-        {/* App 7: Central Launchpad */}
+        <Suspense
+          fallback={
+            <div className="min-h-[60vh] flex items-center justify-center text-xs font-bold text-slate-400">
+              Loading clinical workspace...
+            </div>
+          }
+        >
         {activeRole === 'launchpad' && (
           <CentralLaunchpad
             onSelectRole={setActiveRole}
+            onOpenModule={openModuleRoute}
             onOpenPwaModal={() => setIsPwaModalOpen(true)}
             onOpenTurjuman={() => setIsTurjumanOpen(true)}
             onOpenClinicSense={() => setIsClinicSenseOpen(true)}
@@ -485,10 +866,11 @@ export function App() {
             onOpenOutbreakPredictor={() => setIsOutbreakPredictorOpen(true)}
             onOpenBloodBank={() => setIsBloodBankOpen(true)}
             onOpenFraudDetection={() => setIsFraudDetectionOpen(true)}
+            onOpenXrayDiagnostic={() => setIsXrayOpen(true)}
           />
         )}
 
-        {/* App 1: Receptionist Desk */}
+        {/* Receptionist, ADT & Billing */}
         {activeRole === 'receptionist' && (
           <ReceptionistPortal
             patients={patients}
@@ -496,19 +878,30 @@ export function App() {
             onNavigateToAssistant={() => setActiveRole('assistant')}
             onUpdatePatient={handleUpdatePatient}
             onDeletePatient={handleDeletePatient}
+            labOrders={labOrders}
+            beds={beds}
+            cashierDeposits={cashierDeposits}
+            visitorPasses={visitorPasses}
+            onAddCashierDeposit={handleAddCashierDeposit}
+            onAddVisitorPass={handleAddVisitorPass}
+            initialTab={sectorSubTabs.reception}
           />
         )}
 
-        {/* App 2: Clinical Assistant (Triage) */}
+        {/* Vitality Nurse (Triage, Smart Ward & Nursing) */}
         {activeRole === 'assistant' && (
           <AssistantPortal
             triageQueue={triageQueue}
             onCompleteTriage={handleCompleteTriage}
             onNavigateToDoctor={() => setActiveRole('doctor')}
+            wardTelemetry={wardTelemetry}
+            wardAlerts={wardAlerts}
+            onTriggerAnomaly={handleTriggerAnomaly}
+            onResolveAlert={handleResolveWardAlert}
           />
         )}
 
-        {/* App 3: Doctor's Chamber */}
+        {/* Vitality MD (Doctor Consultation) */}
         {activeRole === 'doctor' && (
           <div>
             <DoctorPortal
@@ -521,11 +914,15 @@ export function App() {
               onSelectDoctorName={setActiveDoctorName}
               selectedPatientMrin={activePatientMrin}
               onSelectPatientMrin={setActivePatientMrin}
+              appointments={appointments}
+              sharedDocuments={sharedDocuments}
+              wardTelemetry={wardTelemetry}
+              onNavigateToNurse={() => setActiveRole('assistant')}
             />
           </div>
         )}
 
-        {/* App 4: Diagnostic Lab Hub */}
+        {/* LIS, RIS & Blood Bank */}
         {activeRole === 'lab' && (
           <DiagnosticLabPortal
             labOrders={labOrders}
@@ -533,10 +930,15 @@ export function App() {
             onOrderNewTest={handleOrderNewTest}
             patients={patients}
             onNavigateToDoctor={() => setActiveRole('doctor')}
+            initialTab={sectorSubTabs.lab}
+            panicLogs={panicLogs}
+            bloodBank={bloodBank}
+            onAddPanicLog={handleAddPanicLog}
+            onIssueBloodUnit={handleIssueBloodUnit}
           />
         )}
 
-        {/* App 5: Patient Health SuperApp (Isolated Standalone Application) */}
+        {/* Vitality Care Patient App */}
         {activeRole === 'patient' && (
           <div className="p-6 max-w-6xl mx-auto space-y-6">
             <div className="p-6 rounded-3xl bg-slate-900/90 border border-slate-800 shadow-2xl text-center space-y-4">
@@ -545,32 +947,32 @@ export function App() {
               </div>
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-teal-300 bg-teal-500/10 px-3 py-1 rounded-full border border-teal-500/30">
-                  Consumer Mobile PWA Experience
+                  Vitality-OS Mobile • Patient App
                 </span>
                 <h2 className="text-xl sm:text-2xl font-black text-white mt-2">
-                  Vitality Patient Health Pocket (Standalone PWA)
+                  Vitality Care — Skip the queue: take charge of your health.
                 </h2>
                 <p className="text-xs text-slate-400 max-w-md mx-auto mt-1 leading-relaxed">
-                  Patient medication adherence, AdvocateGPT plain-language prescription explainer, and offline QR medical pass.
+                  Sign in with patient email and PIN to view lab reports, prescriptions, medicine reminders, and book doctor or home lab visits.
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
                 <a
-                  href="/patient-portal-app/index.html"
+                  href={`/patient-portal-app/index.html?mrin=${encodeURIComponent(activePatient.mrin)}`}
                   target="_blank"
                   rel="noreferrer"
                   className="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-extrabold text-xs shadow-lg shadow-teal-950 flex items-center gap-2 transition hover:scale-105"
                 >
                   <ExternalLink className="w-4 h-4" />
-                  <span>Open Standalone Patient WebApp Tab</span>
+                  <span>Open Vitality Care</span>
                 </a>
 
                 <button
                   onClick={() => setActiveRole('launchpad')}
                   className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition"
                 >
-                  Return to Staff Launchpad
+                  Back to Vitality-OS Hub
                 </button>
               </div>
             </div>
@@ -579,10 +981,10 @@ export function App() {
             <div className="rounded-3xl border border-slate-800 shadow-2xl overflow-hidden bg-slate-950">
               <div className="p-3.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-xs text-slate-300 font-bold">
                 <span className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  In-Portal Live Mobile Preview ({activePatient.fullName})
+                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                  Vitality Care Preview ({activePatient.fullName})
                 </span>
-                <span className="text-[11px] font-mono text-emerald-400 font-bold">Synchronized Patient Record (Live FHIR)</span>
+                <span className="text-[11px] text-emerald-400 font-semibold">Connected Patient Record</span>
               </div>
               <PatientPortal
                 patient={activePatient}
@@ -593,7 +995,7 @@ export function App() {
           </div>
         )}
 
-        {/* App 6: Hospital Operational Command Center (Maintenance) */}
+        {/* Vitality Flow Admin, OT, Beds & Incidents */}
         {activeRole === 'maintenance' && (
           <MaintenancePortal
             beds={beds}
@@ -601,15 +1003,29 @@ export function App() {
             onAdmitPatientToBed={handleAdmitPatientToBed}
             onDischargeBed={handleDischargeBed}
             onNavigateToHub={() => setActiveRole('central_hub')}
+            initialTab={sectorSubTabs.ops}
+            otCases={otCases}
+            incidents={incidents}
+            onSaveOtCase={handleSaveOtCase}
+            onSaveIncident={handleSaveIncident}
           />
         )}
 
-        {/* App 9: Vitality Pharmacy & Hospital Medical Store Hub */}
+        {/* Pharmacy, Inventory & Procurement */}
         {activeRole === 'pharmacy' && (
           <PharmacyPortal
             patients={patients}
             onNavigateToLaunchpad={() => setActiveRole('launchpad')}
             onNavigateToDoctor={() => setActiveRole('doctor')}
+            inventory={pharmacyInventory}
+            statRequests={statRequests}
+            narcoticsLedger={narcoticsLedger}
+            coldChainLogs={coldChainLogs}
+            onCheckoutInvoice={handlePharmacyCheckout}
+            onCreateStatRequest={handleCreateStatRequest}
+            onDispenseStat={handleDispenseStat}
+            onAddNarcoticsEntry={handleAddNarcoticsEntry}
+            initialTab={sectorSubTabs.pharmacy}
           />
         )}
 
@@ -624,6 +1040,7 @@ export function App() {
             onUpdatePatient={handleUpdatePatient}
           />
         )}
+        </Suspense>
       </main>
 
       {/* 1-Click Role Login & Identity Switcher Modal */}
@@ -652,7 +1069,10 @@ export function App() {
         isOpen={isNotificationsOpen}
         onClose={() => setIsNotificationsOpen(false)}
         notifications={notifications}
-        onMarkAllRead={() => setNotifications(prev => prev.map(n => ({ ...n, read: true })))}
+        onMarkAllRead={() => {
+          setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+          markNotificationsReadApi();
+        }}
         onSelectNotification={notif => {
           if (notif.type === 'lab_panic' || notif.type === 'triage') {
             setActiveRole('doctor');
@@ -676,150 +1096,189 @@ export function App() {
         onClose={() => setIsApiKeyModalOpen(false)}
       />
 
-      {/* Emergency First Aid & CPR Suite Global Modal */}
-      {isEmergencySuiteOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-          <div className="max-w-4xl w-full my-8">
-            <EmergencyFirstAidSuite 
-              patient={activePatient} 
-              onClose={() => setIsEmergencySuiteOpen(false)} 
-            />
+      {/* Emergency First Aid & CPR Suite & Lazy Clinical AI Modals */}
+      <Suspense fallback={null}>
+        {isEmergencySuiteOpen && (
+          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+            <div className="max-w-4xl w-full my-8">
+              <EmergencyFirstAidSuite 
+                patient={activePatient} 
+                onClose={() => setIsEmergencySuiteOpen(false)} 
+              />
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* 10 Next-Gen Strategic Clinical AI Modals (4 Pillars) */}
-      <EmergencyTurjumanModal
-        isOpen={isTurjumanOpen}
-        onClose={() => setIsTurjumanOpen(false)}
-        onTranslateToTriage={(complaint, pain) => {
-          setActiveRole('assistant');
-          setNotificationBanner(`Emergency Turjuman: "${complaint}" (Pain: ${pain}/10) routed to Triage!`);
-          setTimeout(() => setNotificationBanner(null), 4000);
-        }}
-      />
+        {isTurjumanOpen && (
+          <EmergencyTurjumanModal
+            isOpen={isTurjumanOpen}
+            onClose={() => setIsTurjumanOpen(false)}
+            onTranslateToTriage={(complaint, pain) => {
+              setActiveRole('assistant');
+              setNotificationBanner(`Emergency Turjuman: "${complaint}" (Pain: ${pain}/10) routed to Triage!`);
+              setTimeout(() => setNotificationBanner(null), 4000);
+            }}
+          />
+        )}
 
-      <ClinicSenseModal
-        isOpen={isClinicSenseOpen}
-        onClose={() => setIsClinicSenseOpen(false)}
-        onConfirmTriageRoute={(result) => {
-          setActiveRole('assistant');
-          setNotificationBanner(`Clinic Sense: ${result.level} -> ${result.routeDestination}`);
-          setTimeout(() => setNotificationBanner(null), 4000);
-        }}
-      />
+        {isClinicSenseOpen && (
+          <ClinicSenseModal
+            isOpen={isClinicSenseOpen}
+            onClose={() => setIsClinicSenseOpen(false)}
+            onConfirmTriageRoute={(result) => {
+              setActiveRole('assistant');
+              setNotificationBanner(`Clinic Sense: ${result.level} -> ${result.routeDestination}`);
+              setTimeout(() => setNotificationBanner(null), 4000);
+            }}
+          />
+        )}
 
-      <HospitalBedGeoDispatchModal
-        isOpen={isGeoDispatchOpen}
-        onClose={() => setIsGeoDispatchOpen(false)}
-        onBedReserved={(hospital, bed) => {
-          setNotificationBanner(`Emergency Geo-Dispatch: ${bed} locked at ${hospital}!`);
-          setTimeout(() => setNotificationBanner(null), 5000);
-        }}
-      />
+        {isGeoDispatchOpen && (
+          <HospitalBedGeoDispatchModal
+            isOpen={isGeoDispatchOpen}
+            onClose={() => setIsGeoDispatchOpen(false)}
+            onBedReserved={(hospital, bed) => {
+              setNotificationBanner(`Emergency Geo-Dispatch: ${bed} locked at ${hospital}!`);
+              setTimeout(() => setNotificationBanner(null), 5000);
+            }}
+          />
+        )}
 
-      <AiAppointmentSchedulerModal
-        isOpen={isAiSchedulerOpen}
-        onClose={() => setIsAiSchedulerOpen(false)}
-      />
+        {isAiSchedulerOpen && (
+          <AiAppointmentSchedulerModal
+            isOpen={isAiSchedulerOpen}
+            onClose={() => setIsAiSchedulerOpen(false)}
+          />
+        )}
 
-      <SmartBedsideMonitorModal
-        isOpen={isBedsideMonitorOpen}
-        onClose={() => setIsBedsideMonitorOpen(false)}
-        patientName={activePatient?.fullName}
-      />
+        {isBedsideMonitorOpen && (
+          <SmartBedsideMonitorModal
+            isOpen={isBedsideMonitorOpen}
+            onClose={() => setIsBedsideMonitorOpen(false)}
+            patientName={activePatient?.fullName}
+          />
+        )}
 
-      <CodeBlueCopilotModal
-        isOpen={isCodeBlueOpen}
-        onClose={() => setIsCodeBlueOpen(false)}
-        patientName={activePatient?.fullName}
-        patientMrin={activePatient?.mrin}
-      />
+        {isCodeBlueOpen && (
+          <CodeBlueCopilotModal
+            isOpen={isCodeBlueOpen}
+            onClose={() => setIsCodeBlueOpen(false)}
+            patientName={activePatient?.fullName}
+            patientMrin={activePatient?.mrin}
+          />
+        )}
 
-      <MedicineInteractionCheckerModal
-        isOpen={isInteractionCheckerOpen}
-        onClose={() => setIsInteractionCheckerOpen(false)}
-        patientAllergies={activePatient?.knownDrugAllergies || ['Penicillins']}
-        onApplyPrescriptionWarning={(count) => {
-          setNotificationBanner(`Pharmacological Sentinel: ${count} potential interactions audited.`);
-          setTimeout(() => setNotificationBanner(null), 4000);
-        }}
-      />
+        {isInteractionCheckerOpen && (
+          <MedicineInteractionCheckerModal
+            isOpen={isInteractionCheckerOpen}
+            onClose={() => setIsInteractionCheckerOpen(false)}
+            patientAllergies={activePatient?.knownDrugAllergies || ['Penicillins']}
+            onApplyPrescriptionWarning={(count) => {
+              setNotificationBanner(`Pharmacological Sentinel: ${count} potential interactions audited.`);
+              setTimeout(() => setNotificationBanner(null), 4000);
+            }}
+          />
+        )}
 
-      <AiDiagnosticScreeningModal
-        isOpen={isDiagnosticScreeningOpen}
-        onClose={() => setIsDiagnosticScreeningOpen(false)}
-        patientName={activePatient?.fullName}
-        patientMrin={activePatient?.mrin}
-      />
+        {isDiagnosticScreeningOpen && (
+          <AiDiagnosticScreeningModal
+            isOpen={isDiagnosticScreeningOpen}
+            onClose={() => setIsDiagnosticScreeningOpen(false)}
+            patientName={activePatient?.fullName}
+            patientMrin={activePatient?.mrin}
+          />
+        )}
 
-      <DischargeSummaryGeneratorModal
-        isOpen={isDischargeSummaryOpen}
-        onClose={() => setIsDischargeSummaryOpen(false)}
-        patientName={activePatient?.fullName}
-        patientMrin={activePatient?.mrin}
-      />
+        {isDischargeSummaryOpen && (
+          <DischargeSummaryGeneratorModal
+            isOpen={isDischargeSummaryOpen}
+            onClose={() => setIsDischargeSummaryOpen(false)}
+            patientName={activePatient?.fullName}
+            patientMrin={activePatient?.mrin}
+          />
+        )}
 
-      <AdvocateGptCaregiverModal
-        isOpen={isAdvocateGptOpen}
-        onClose={() => setIsAdvocateGptOpen(false)}
-        patientName={activePatient?.fullName}
-      />
+        {isAdvocateGptOpen && (
+          <AdvocateGptCaregiverModal
+            isOpen={isAdvocateGptOpen}
+            onClose={() => setIsAdvocateGptOpen(false)}
+            patientName={activePatient?.fullName}
+          />
+        )}
 
-      <MentalHealthChatbotModal
-        isOpen={isMentalHealthOpen}
-        onClose={() => setIsMentalHealthOpen(false)}
-        patientName={activePatient?.fullName}
-      />
+        {isMentalHealthOpen && (
+          <MentalHealthChatbotModal
+            isOpen={isMentalHealthOpen}
+            onClose={() => setIsMentalHealthOpen(false)}
+            patientName={activePatient?.fullName}
+          />
+        )}
 
-      <AmbulanceRouteOptimizerModal
-        isOpen={isAmbulanceRouteOpen}
-        onClose={() => setIsAmbulanceRouteOpen(false)}
-        patientName={activePatient?.fullName}
-      />
+        {isAmbulanceRouteOpen && (
+          <AmbulanceRouteOptimizerModal
+            isOpen={isAmbulanceRouteOpen}
+            onClose={() => setIsAmbulanceRouteOpen(false)}
+            patientName={activePatient?.fullName}
+          />
+        )}
 
-      <RemotePatientMonitoringModal
-        isOpen={isRpmOpen}
-        onClose={() => setIsRpmOpen(false)}
-        patientName={activePatient?.fullName}
-        patientMrin={activePatient?.mrin}
-      />
+        {isRpmOpen && (
+          <RemotePatientMonitoringModal
+            isOpen={isRpmOpen}
+            onClose={() => setIsRpmOpen(false)}
+            patientName={activePatient?.fullName}
+            patientMrin={activePatient?.mrin}
+          />
+        )}
 
-      <SmartPillReminderModal
-        isOpen={isSmartPillOpen}
-        onClose={() => setIsSmartPillOpen(false)}
-        patientName={activePatient?.fullName}
-      />
+        {isSmartPillOpen && (
+          <SmartPillReminderModal
+            isOpen={isSmartPillOpen}
+            onClose={() => setIsSmartPillOpen(false)}
+            patientName={activePatient?.fullName}
+          />
+        )}
 
-      <DiseaseOutbreakPredictorModal
-        isOpen={isOutbreakPredictorOpen}
-        onClose={() => setIsOutbreakPredictorOpen(false)}
-      />
+        {isOutbreakPredictorOpen && (
+          <DiseaseOutbreakPredictorModal
+            isOpen={isOutbreakPredictorOpen}
+            onClose={() => setIsOutbreakPredictorOpen(false)}
+          />
+        )}
 
-      <BloodBankConnectorModal
-        isOpen={isBloodBankOpen}
-        onClose={() => setIsBloodBankOpen(false)}
-        patientName={activePatient?.fullName}
-      />
+        {isBloodBankOpen && (
+          <BloodBankConnectorModal
+            isOpen={isBloodBankOpen}
+            onClose={() => setIsBloodBankOpen(false)}
+            patientName={activePatient?.fullName}
+          />
+        )}
 
-      <HealthcareFraudDetectionModal
-        isOpen={isFraudDetectionOpen}
-        onClose={() => setIsFraudDetectionOpen(false)}
-      />
+        {isFraudDetectionOpen && (
+          <HealthcareFraudDetectionModal
+            isOpen={isFraudDetectionOpen}
+            onClose={() => setIsFraudDetectionOpen(false)}
+          />
+        )}
 
-      {/* 180s Pitch Video Architecture & Impact Overlays */}
-      <AiArchitecturePipelineModal
-        isOpen={isAiArchitectureOpen}
-        onClose={() => setIsAiArchitectureOpen(false)}
-      />
+        {isAiArchitectureOpen && (
+          <AiArchitecturePipelineModal
+            isOpen={isAiArchitectureOpen}
+            onClose={() => setIsAiArchitectureOpen(false)}
+          />
+        )}
 
-      <ClinicalImpactModal
-        isOpen={isClinicalImpactOpen}
-        onClose={() => setIsClinicalImpactOpen(false)}
-      />
+        {isClinicalImpactOpen && (
+          <ClinicalImpactModal
+            isOpen={isClinicalImpactOpen}
+            onClose={() => setIsClinicalImpactOpen(false)}
+          />
+        )}
+      </Suspense>
 
       {/* Global Quick Floating Language Switcher */}
       <LanguageSwitcher variant="floating" />
+      <AppToastContainer />
     </div>
   );
 }

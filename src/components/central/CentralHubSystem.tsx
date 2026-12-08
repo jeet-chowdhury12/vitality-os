@@ -3,11 +3,19 @@ import {
   Users, UserCheck, Phone, Mail, Shield, Heart, 
   Calendar, Clock, AlertTriangle, Save, Check, Search, 
   ArrowRight, FileText, CheckCircle2, Droplet, Sparkles,
-  Building, UserPlus, RefreshCw, Key
+  Building, UserPlus, RefreshCw, Key, Lock, Database
 } from 'lucide-react';
 import { PatientRecord } from '../../data/patientsDatabase';
 import { LabOrderItem, HospitalBed, AuditLogItem } from '../../data/hospitalStore';
 import ShapeGrid from '../reactbits/ShapeGrid';
+import BorderGlow from '../reactbits/BorderGlow';
+import Dock from '../reactbits/Dock';
+import { SectorAccessGate, SectorStaffProfile, useSectorAuth } from '../common/SectorAccessGate';
+
+const HUB_STAFF: SectorStaffProfile[] = [
+  { id: 'hub-01', name: 'Engr. Fahim Chowdhury', title: 'HIS Chief Data & Sync Architect', station: 'Central Data Core', badgeId: 'SYS-01', initials: 'FC', accent: 'from-teal-500 to-sky-500' },
+  { id: 'hub-02', name: 'Dr. Tasnim Haque', title: 'Medical Records & Compliance Director', station: 'EHR Audit Desk', badgeId: 'HIM-04', initials: 'TH', accent: 'from-indigo-500 to-teal-500' }
+];
 
 interface CentralHubSystemProps {
   patients: PatientRecord[];
@@ -26,6 +34,7 @@ export function CentralHubSystem({
   onNavigateToLaunchpad,
   onUpdatePatient
 }: CentralHubSystemProps) {
+  const { authenticated, activeStaffName, unlock, lock } = useSectorAuth('central_hub');
   const [selectedPatientMrin, setSelectedPatientMrin] = useState(patients[0]?.mrin || '');
   const [patientSearch, setPatientSearch] = useState('');
   const [saveSuccessMessage, setSaveSuccessMessage] = useState<string | null>(null);
@@ -121,42 +130,77 @@ export function CentralHubSystem({
     }, 5000);
   };
 
+  if (!authenticated) {
+    return (
+      <SectorAccessGate
+        sectorKey="central_hub"
+        sectorBadge="Vitality-OS • Patient Records (EMR)"
+        sectorTitle="Electronic Medical Record (EMR)"
+        sectorSubtitle="Manage patient medical histories, demographics, vitals, and shared care records across hospital and clinic desks."
+        hueShift={175}
+        glowColor="175 80 48"
+        icon={<Database className="w-6 h-6" />}
+        staffProfiles={HUB_STAFF}
+        kpis={[
+          { label: 'Patient Records', value: patients.length, sub: 'Up to date' },
+          { label: 'Lab Orders', value: labOrders.length, sub: 'Active tracking' },
+          { label: 'Occupied Beds', value: beds.filter(b => b.status === 'occupied').length, sub: 'Admitted patients' },
+          { label: 'Audit Entries', value: auditLogs.length, sub: 'Record history' }
+        ]}
+        shortcuts={[
+          { id: 'registry', label: 'Electronic Medical Records & History', badge: 'EMR' }
+        ]}
+        onUnlock={staff => unlock(staff.name)}
+      />
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-[#080c14] text-slate-100 p-4 sm:p-6 lg:p-8 pb-24 font-['Plus_Jakarta_Sans',sans-serif] relative overflow-hidden">
+    <div className="min-h-screen bg-[#080c14] text-slate-100 p-4 sm:p-6 lg:p-8 pb-32 font-['Plus_Jakarta_Sans',sans-serif] relative overflow-hidden">
       {/* Background React Bits: ShapeGrid */}
       <div className="fixed inset-0 pointer-events-none opacity-20 z-0">
         <ShapeGrid shape="square" speed={0.3} lineColor="#1e293b" hoverColor="#14b8a6" />
       </div>
       <div className="relative z-10">
-      {/* Top Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-        <div>
-          <div className="flex items-center gap-3">
-            <div className="p-3 bg-gradient-to-br from-teal-500/20 to-sky-500/20 border border-teal-500/40 rounded-2xl text-teal-400 shadow-lg">
-              <Users className="w-6 h-6" />
+      {/* Sleek BorderGlow Header */}
+      <BorderGlow backgroundColor="#0b1120" glowColor="175 80 48" borderRadius={20} glowIntensity={0.55} className="mb-8 p-4 sm:p-5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-500 to-sky-500 text-slate-950 flex items-center justify-center shadow-lg">
+              <Database className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-[10px] font-mono font-bold tracking-widest text-teal-400 uppercase">
-                Hub 8 • Enterprise Central Registry
-              </span>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">
-                Patient Master Records
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase bg-teal-500/20 text-teal-300 border border-teal-500/30">
+                  Hub 8 • {activeStaffName || 'Master Data Core'}
+                </span>
+                <span className="text-[10px] font-mono text-emerald-400">{auditLogs.length} Audit Events Logged</span>
+              </div>
+              <h1 className="text-xl sm:text-2xl font-black text-white mt-0.5">
+                Patient Master Records &amp; Sync Hub
               </h1>
             </div>
           </div>
-          <p className="text-xs text-slate-400 mt-2 max-w-2xl leading-relaxed">
-            Central repository for patient demographics, phone numbers, emergency contacts, blood groups, and baseline clinical profiles with real-time bidirectional synchronization across Reception, Triage, Doctor Chambers, Lab, and Pharmacy.
-          </p>
-        </div>
 
-        <button
-          onClick={onNavigateToLaunchpad}
-          className="px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700/80 hover:bg-slate-800 text-teal-300 font-bold text-xs flex items-center gap-2 self-start md:self-auto transition"
-        >
-          <span>Launchpad Overview</span>
-          <ArrowRight className="w-4 h-4" />
-        </button>
-      </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={onNavigateToLaunchpad}
+              className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-700/80 hover:bg-slate-800 text-teal-300 font-bold text-xs flex items-center gap-2 transition"
+            >
+              <span>Launchpad Overview</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={lock}
+              className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-rose-950/70 border border-slate-700 text-slate-300 hover:text-rose-300 text-xs font-bold flex items-center gap-1.5 transition"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              <span>Lock Hub</span>
+            </button>
+          </div>
+        </div>
+      </BorderGlow>
 
       {/* Success Notification Banner */}
       {saveSuccessMessage && (
@@ -521,6 +565,19 @@ export function CentralHubSystem({
 
       </div>
       </div>
+
+      <Dock
+        style={{ position: 'fixed', bottom: 14, left: 'calc(50% + 32px)' }}
+        baseItemSize={42}
+        magnification={58}
+        panelHeight={54}
+        items={[
+          { icon: <Database className="w-5 h-5 text-teal-400" />, label: 'Master Registry', active: true },
+          { icon: <Building className="w-5 h-5 text-sky-400" />, label: 'Launchpad', onClick: onNavigateToLaunchpad },
+          { separator: true },
+          { icon: <Lock className="w-5 h-5 text-rose-300" />, label: 'Lock Hub', onClick: lock }
+        ]}
+      />
     </div>
   );
 }

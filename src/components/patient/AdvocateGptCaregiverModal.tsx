@@ -3,6 +3,7 @@ import {
   X, MessageSquare, Send, Phone, AlertTriangle, CheckCircle2, 
   Clock, ShieldCheck, Heart, Sparkles, User, UserCheck
 } from 'lucide-react';
+import { showToast } from '../common/AppToast';
 
 interface AdvocateGptCaregiverModalProps {
   isOpen: boolean;
@@ -118,7 +119,7 @@ If dizziness worsens or he feels drowsy/confused, tap "Call On-Duty Registrar" b
 
           <div className="flex items-center gap-2">
             <button
-              onClick={() => alert('Dialing Duty Registrar Hotline: +880 1700-112233')}
+              onClick={() => showToast('Dialing Duty Registrar Hotline: +880 1700-112233')}
               className="p-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white transition-colors flex items-center gap-1.5 text-xs font-bold"
               title="Emergency Call"
             >

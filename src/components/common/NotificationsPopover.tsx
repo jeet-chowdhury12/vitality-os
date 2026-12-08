@@ -56,8 +56,8 @@ export function NotificationsPopover({
               )}
             </div>
             <div>
-              <h3 className="text-sm font-bold text-white">Hospital Telemetry Alerts</h3>
-              <p className="text-[11px] text-slate-400">{unreadCount} unread clinical updates</p>
+              <h3 className="text-sm font-bold text-white">Hospital Notifications</h3>
+              <p className="text-[11px] text-slate-400">{unreadCount} unread updates</p>
             </div>
           </div>
           <div className="flex items-center gap-2">

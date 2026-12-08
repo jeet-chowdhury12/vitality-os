@@ -15,24 +15,59 @@ import { PatientRecord } from '../../data/patientsDatabase';
 import { printPharmacyBill } from '../../utils/printUtils';
 import { PrescriptionVisionModal } from '../common/PrescriptionVisionModal';
 import ShapeGrid from '../reactbits/ShapeGrid';
+import BorderGlow from '../reactbits/BorderGlow';
+import Dock from '../reactbits/Dock';
+import { SectorAccessGate, SectorStaffProfile, useSectorAuth } from '../common/SectorAccessGate';
+import { showToast } from '../common/AppToast';
+
+const PHARMACY_STAFF: SectorStaffProfile[] = [
+  { id: 'ph-01', name: 'Md. Shahidul (PharmD)', title: 'Chief Clinical Pharmacist & Vault Lead', station: 'Main Dispensary Counter', badgeId: 'PHM-108', initials: 'MS', accent: 'from-emerald-500 to-teal-600' },
+  { id: 'ph-02', name: 'Nusrat Islam (BPharm)', title: 'Inpatient STAT & Cold-Chain Officer', station: 'Emergency Dispensary', badgeId: 'PHM-219', initials: 'NI', accent: 'from-teal-500 to-cyan-500' }
+];
 
 interface PharmacyPortalProps {
   patients: PatientRecord[];
   onNavigateToLaunchpad: () => void;
   onNavigateToDoctor: () => void;
+  inventory?: PharmacyMedicineItem[];
+  statRequests?: StatMedicationRequest[];
+  narcoticsLedger?: NarcoticsLedgerItem[];
+  coldChainLogs?: ColdChainLogEntry[];
+  onCheckoutInvoice?: (invoice: PharmacyInvoice, cartItems: { id: string; quantity: number }[]) => void;
+  onCreateStatRequest?: (req: StatMedicationRequest) => void;
+  onDispenseStat?: (id: string) => void;
+  onAddNarcoticsEntry?: (entry: NarcoticsLedgerItem) => void;
+  initialTab?: 'pos' | 'dispenser' | 'stat' | 'inventory' | 'narcotics' | 'coldchain' | 'po';
 }
 
 export function PharmacyPortal({
   patients,
   onNavigateToLaunchpad,
-  onNavigateToDoctor
+  onNavigateToDoctor,
+  inventory: propInventory,
+  statRequests: propStatRequests,
+  narcoticsLedger: propNarcoticsLedger,
+  coldChainLogs: propColdChainLogs,
+  onCheckoutInvoice,
+  onCreateStatRequest,
+  onDispenseStat,
+  onAddNarcoticsEntry,
+  initialTab
 }: PharmacyPortalProps) {
   // Inventory state
-  const [inventory, setInventory] = useState<PharmacyMedicineItem[]>(INITIAL_PHARMACY_INVENTORY);
-  const [statRequests, setStatRequests] = useState<StatMedicationRequest[]>(INITIAL_STAT_REQUESTS);
+  const [localInventory] = useState<PharmacyMedicineItem[]>(INITIAL_PHARMACY_INVENTORY);
+  const [localStatRequests, setLocalStatRequests] = useState<StatMedicationRequest[]>(INITIAL_STAT_REQUESTS);
+  const inventory = propInventory && propInventory.length > 0 ? propInventory : localInventory;
+  const statRequests = propStatRequests && propStatRequests.length > 0 ? propStatRequests : localStatRequests;
+
+  const { authenticated, activeStaffName, unlock, lock } = useSectorAuth('pharmacy');
 
   // Active view tab: 'pos' | 'dispenser' | 'stat' | 'inventory' | 'narcotics' | 'coldchain' | 'po'
-  const [activeTab, setActiveTab] = useState<'pos' | 'dispenser' | 'stat' | 'inventory' | 'narcotics' | 'coldchain' | 'po'>('pos');
+  const [activeTab, setActiveTab] = useState<'pos' | 'dispenser' | 'stat' | 'inventory' | 'narcotics' | 'coldchain' | 'po'>(initialTab || 'pos');
+
+  React.useEffect(() => {
+    if (initialTab) setActiveTab(initialTab);
+  }, [initialTab]);
 
   // Search filter
   const [searchQuery, setSearchQuery] = useState('');
@@ -58,7 +93,8 @@ export function PharmacyPortal({
   const [newStatDoctor, setNewStatDoctor] = useState('Dr. Marcus Vance');
 
   // Narcotics Vault State
-  const [narcoticsLedger, setNarcoticsLedger] = useState<NarcoticsLedgerItem[]>(INITIAL_NARCOTICS_LEDGER);
+  const [localNarcoticsLedger, setLocalNarcoticsLedger] = useState<NarcoticsLedgerItem[]>(INITIAL_NARCOTICS_LEDGER);
+  const narcoticsLedger = propNarcoticsLedger && propNarcoticsLedger.length > 0 ? propNarcoticsLedger : localNarcoticsLedger;
   const [narcDrugName, setNarcDrugName] = useState('Inj. Morphine Sulfate 10mg/mL');
   const [narcPatientMrin, setNarcPatientMrin] = useState(patients[0]?.mrin || 'HS-2026-00318');
   const [narcDoctorName, setNarcDoctorName] = useState('Dr. Marcus Vance (Cardiologist)');
@@ -67,7 +103,8 @@ export function PharmacyPortal({
   const [narcWitnessNurse, setNarcWitnessNurse] = useState('Sr. Staff Nurse Poly (CCU)');
 
   // Cold Chain State
-  const [coldChainLogs, setColdChainLogs] = useState<ColdChainLogEntry[]>(INITIAL_COLD_CHAIN_LOGS);
+  const [localColdChainLogs] = useState<ColdChainLogEntry[]>(INITIAL_COLD_CHAIN_LOGS);
+  const coldChainLogs = propColdChainLogs && propColdChainLogs.length > 0 ? propColdChainLogs : localColdChainLogs;
 
   // Supplier Purchase Orders
   const [poSupplier, setPoSupplier] = useState('Square Pharmaceuticals Ltd.');
@@ -113,7 +150,7 @@ export function PharmacyPortal({
   // Checkout and Generate Invoice
   const handleCheckout = () => {
     if (cart.length === 0) {
-      alert('Cart is empty. Please add medications before checkout.');
+      showToast('Cart is empty. Please add medications before checkout.');
       return;
     }
 
@@ -135,6 +172,12 @@ export function PharmacyPortal({
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
 
+    if (onCheckoutInvoice) {
+      onCheckoutInvoice(
+        newInvoice,
+        cart.map(c => ({ id: c.item.id, quantity: c.quantity }))
+      );
+    }
     setPrintedInvoice(newInvoice);
     setCart([]);
     printPharmacyBill(newInvoice);
@@ -143,7 +186,7 @@ export function PharmacyPortal({
   // Dispense from digital prescription
   const handleDispensePrescription = () => {
     if (!activeDispenserPatient || !activeDispenserPatient.activePrescription.medicines) return;
-    alert(`✓ Dispensed full active regimen for ${activeDispenserPatient.fullName} (${activeDispenserPatient.mrin}). Stock balances updated.`);
+    showToast(`✓ Dispensed full active regimen for ${activeDispenserPatient.fullName} (${activeDispenserPatient.mrin}). Stock balances updated.`);
   };
 
   // Create Emergency STAT Requisition
@@ -162,12 +205,20 @@ export function PharmacyPortal({
       orderedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
 
-    setStatRequests(prev => [newReq, ...prev]);
-    alert(`🚨 STAT Emergency Requisition #${newReq.id} received for ${newReq.wardOrChamber}! Dispatch team notified.`);
+    if (onCreateStatRequest) {
+      onCreateStatRequest(newReq);
+    } else {
+      setLocalStatRequests(prev => [newReq, ...prev]);
+    }
+    showToast(`🚨 STAT Emergency Requisition #${newReq.id} received for ${newReq.wardOrChamber}! Dispatch team notified.`);
   };
 
   const handleDispenseStat = (id: string) => {
-    setStatRequests(prev => prev.map(s => s.id === id ? { ...s, status: 'dispensed' } : s));
+    if (onDispenseStat) {
+      onDispenseStat(id);
+    } else {
+      setLocalStatRequests(prev => prev.map(s => s.id === id ? { ...s, status: 'dispensed' } : s));
+    }
   };
 
   // Handle Narcotics double-sign entry
@@ -188,8 +239,12 @@ export function PharmacyPortal({
       pharmacistSignature: 'Md. Shahidul (PharmD)',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
-    setNarcoticsLedger(prev => [newEntry, ...prev]);
-    alert(`✓ Controlled Substance Schedule H Entry recorded with double-signature.`);
+    if (onAddNarcoticsEntry) {
+      onAddNarcoticsEntry(newEntry);
+    } else {
+      setLocalNarcoticsLedger(prev => [newEntry, ...prev]);
+    }
+    showToast(`✓ Controlled Substance Schedule H Entry recorded with double-signature.`);
   };
 
   // Filter inventory
@@ -200,8 +255,39 @@ export function PharmacyPortal({
     return matchesSearch && matchesCat;
   });
 
+  if (!authenticated) {
+    return (
+      <SectorAccessGate
+        sectorKey="pharmacy"
+        sectorBadge="Vitality-OS • Pharmacy & Supply"
+        sectorTitle="Pharmacy, Inventory & Procurement"
+        sectorSubtitle="Dispense prescriptions, manage counter billing, track medicine batches, and handle vendor restock orders."
+        hueShift={145}
+        glowColor="155 80 48"
+        icon={<Pill className="w-6 h-6" />}
+        staffProfiles={PHARMACY_STAFF}
+        kpis={[
+          { label: 'Medicine Stock', value: inventory.length, sub: 'In catalog' },
+          { label: 'Urgent Orders', value: statRequests.filter(s => s.status === 'pending').length, sub: 'For hospital wards' },
+          { label: 'Controlled Log', value: narcoticsLedger.length, sub: 'Verified entries' },
+          { label: 'Cold Storage', value: coldChainLogs.length, sub: 'Temp normal' }
+        ]}
+        shortcuts={[
+          { id: 'pos', label: 'Pharmacy Billing Counter', badge: 'Billing' },
+          { id: 'dispenser', label: 'Prescription Dispenser', badge: 'Rx' },
+          { id: 'inventory', label: 'Medicine Inventory', badge: 'Stock' },
+          { id: 'po', label: 'Procurement & Restock', badge: 'Orders' }
+        ]}
+        onUnlock={(staff, tab) => {
+          unlock(staff.name);
+          if (tab) setActiveTab(tab as any);
+        }}
+      />
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-[#F2FBF7] text-slate-800 p-4 md:p-8 transition-colors relative overflow-hidden">
+    <div className="min-h-screen bg-[#F2FBF7] text-slate-800 p-4 md:p-8 pb-28 transition-colors relative overflow-hidden">
       {/* Background React Bits: ShapeGrid */}
       <div className="fixed inset-0 pointer-events-none opacity-20 z-0">
         <ShapeGrid shape="tile" speed={0.4} lineColor="#a7f3d0" hoverColor="#059669" />
@@ -209,34 +295,43 @@ export function PharmacyPortal({
       <div className="relative z-10">
       {/* Top Header */}
       <div className="max-w-7xl mx-auto mb-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-emerald-200">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[#064E3B] text-white">
-                App 9 • Pharmacy &amp; Medical Store
-              </span>
-              <span className="text-xs font-semibold text-[#059669]">
-                Vitality Pharmacy OS
-              </span>
+        <BorderGlow backgroundColor="#0b1120" glowColor="155 80 48" borderRadius={20} glowIntensity={0.6} className="p-4 sm:p-5 text-slate-100">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-slate-950 flex items-center justify-center shadow-lg">
+                <Pill className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                    Vitality-OS Pharmacy • {activeStaffName || 'Md. Shahidul (PharmD)'}
+                  </span>
+                </div>
+                <h1 className="text-xl sm:text-2xl font-black text-white mt-0.5">
+                  Pharmacy Management, Inventory &amp; Procurement
+                </h1>
+              </div>
             </div>
-            <h1 className="text-2xl md:text-3xl font-extrabold text-[#064E3B]">
-              Hospital Pharmacy, Medical Store &amp; POS Counter
-            </h1>
-            <p className="text-sm text-slate-500 mt-1">
-              Complete pharmacy enterprise: Outpatient retail POS, inpatient prescription dispenser, emergency STAT requisitions, narcotics vault, and cold-chain monitoring.
-            </p>
-          </div>
 
-          <div className="flex items-center gap-3">
-            <button
-              onClick={onNavigateToDoctor}
-              className="px-4 py-2.5 bg-[#064E3B] hover:bg-[#043d2e] text-white font-bold text-xs rounded-xl shadow flex items-center gap-2 transition"
-            >
-              <span>Doctor Consultation</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                onClick={onNavigateToDoctor}
+                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow flex items-center gap-1.5 transition"
+              >
+                <span>Doctor Consultation</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={lock}
+                className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-rose-950/70 border border-slate-700 text-slate-300 hover:text-rose-300 text-xs font-bold flex items-center gap-1.5 transition"
+              >
+                <Lock className="w-3.5 h-3.5" />
+                <span>Lock Vault</span>
+              </button>
+            </div>
           </div>
-        </div>
+        </BorderGlow>
 
         {/* 7 Modular Sub-Tabs */}
         <div className="flex items-center gap-2 mt-4 overflow-x-auto pb-2 border-b border-emerald-200">
@@ -906,11 +1001,28 @@ export function PharmacyPortal({
           onClose={() => setShowVisionModal(false)}
           patient={activeDispenserPatient}
           onImportMedicines={(imported) => {
-            alert(`✓ Decoded & Imported ${imported.length} medicines into pharmacy dispensation queue!`);
+            showToast(`✓ Decoded & Imported ${imported.length} medicines into pharmacy dispensation queue!`);
           }}
         />
       )}
       </div>
+
+      <Dock
+        style={{ position: 'fixed', bottom: 14, left: 'calc(50% + 32px)' }}
+        baseItemSize={42}
+        magnification={58}
+        panelHeight={54}
+        items={[
+          { icon: <ShoppingCart className="w-5 h-5 text-emerald-400" />, label: 'Retail POS Counter', active: activeTab === 'pos', onClick: () => setActiveTab('pos') },
+          { icon: <Pill className="w-5 h-5 text-teal-400" />, label: 'Rx Dispenser', active: activeTab === 'dispenser', onClick: () => setActiveTab('dispenser') },
+          { icon: <AlertTriangle className="w-5 h-5 text-rose-400" />, label: 'STAT Ward Orders', active: activeTab === 'stat', badge: statRequests.filter(s => s.status === 'pending').length || undefined, onClick: () => setActiveTab('stat') },
+          { icon: <Package className="w-5 h-5 text-sky-400" />, label: 'Stock Inventory', active: activeTab === 'inventory', onClick: () => setActiveTab('inventory') },
+          { icon: <ShieldAlert className="w-5 h-5 text-amber-400" />, label: 'Narcotics Vault', active: activeTab === 'narcotics', onClick: () => setActiveTab('narcotics') },
+          { icon: <Snowflake className="w-5 h-5 text-cyan-400" />, label: 'Cold Chain', active: activeTab === 'coldchain', onClick: () => setActiveTab('coldchain') },
+          { separator: true },
+          { icon: <Lock className="w-5 h-5 text-rose-300" />, label: 'Lock Vault', onClick: lock }
+        ]}
+      />
     </div>
   );
 }

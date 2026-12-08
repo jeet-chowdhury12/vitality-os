@@ -3,6 +3,7 @@ import {
   X, Brain, Heart, Sparkles, Send, ShieldAlert, CheckCircle2,
   Smile, Frown, Meh, PhoneCall, RefreshCw, AlertTriangle, BookOpen
 } from 'lucide-react';
+import { showToast } from '../common/AppToast';
 
 interface MentalHealthChatbotModalProps {
   isOpen: boolean;
@@ -126,7 +127,7 @@ Would you like me to connect you with our hospital on-duty clinical psychologist
 
           <div className="flex items-center gap-2">
             <button
-              onClick={() => alert('Emergency crisis connection: Dialing NIMH Bangladesh 16263')}
+              onClick={() => showToast('Emergency crisis connection: Dialing NIMH Bangladesh 16263')}
               className="px-3 py-1.5 rounded-xl bg-rose-600/30 hover:bg-rose-600/50 text-rose-300 border border-rose-500/40 text-xs font-bold flex items-center gap-1.5 transition"
             >
               <PhoneCall className="w-3.5 h-3.5" />

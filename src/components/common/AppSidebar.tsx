@@ -40,79 +40,79 @@ export function AppSidebar({
   const [hoveredRole, setHoveredRole] = useState<AppRoleId | null>(null);
   const { language, toggleLanguage } = useLanguage();
 
-  // App 1 to 8 navigation items with color identities
+  // Vitality-OS Navigation
   const navItems = [
     {
       id: 'launchpad' as AppRoleId,
-      label: 'Hospital Launchpad',
-      sub: 'All Hospital Portals',
+      label: 'Vitality-OS Hub',
+      sub: 'Clinical, Operational & Mobile',
       icon: LayoutGrid,
       accentColor: '#168C86',
-      badge: 'Hub 7'
+      badge: 'Home'
     },
     {
       id: 'receptionist' as AppRoleId,
-      label: 'Reception Desk',
-      sub: 'Patient Intake & Tokens',
+      label: 'Front Desk & Billing',
+      sub: 'Admissions (ADT), Billing & PRM',
       icon: UserPlus,
       accentColor: '#299DAB',
-      badge: 'App 1'
+      badge: 'Operations'
     },
     {
       id: 'assistant' as AppRoleId,
-      label: 'Triage & Vitals',
-      sub: 'Check Symptoms & Pulse',
+      label: 'Vitality Nurse',
+      sub: 'Nursing Assistant, Triage & Vitals',
       icon: ClipboardList,
       accentColor: '#35B69A',
-      badge: 'App 2'
+      badge: 'Mobile'
     },
     {
       id: 'doctor' as AppRoleId,
-      label: 'Doctor Chamber',
-      sub: 'Consultation & Medicines',
+      label: 'Vitality MD',
+      sub: 'Doctor EMR & Prescriptions',
       icon: Stethoscope,
       accentColor: '#697FE5',
-      badge: 'App 3'
+      badge: 'Mobile'
     },
     {
       id: 'lab' as AppRoleId,
-      label: 'Diagnostic Lab',
-      sub: 'Blood Tests & Reports',
+      label: 'Diagnostics & Blood Bank',
+      sub: 'Lab (LIS), Radiology (RIS) & Blood Bank',
       icon: FlaskConical,
       accentColor: '#8B75D7',
-      badge: 'App 4'
+      badge: 'Clinical'
     },
     {
       id: 'patient' as AppRoleId,
-      label: 'Patient App',
-      sub: 'Medicine Times & QR Pass',
+      label: 'Vitality Care',
+      sub: 'Patient App & Health Records',
       icon: Smartphone,
       accentColor: '#10B981',
-      badge: 'App 5'
+      badge: 'Mobile'
     },
     {
       id: 'maintenance' as AppRoleId,
-      label: 'Bed & ICU Command',
-      sub: 'Ward Beds & Oxygen',
+      label: 'Vitality Flow',
+      sub: 'Beds, Operation Theatre & Incidents',
       icon: Activity,
       accentColor: '#E0A84C',
-      badge: 'App 6'
+      badge: 'Mobile'
     },
     {
       id: 'pharmacy' as AppRoleId,
-      label: 'Hospital Pharmacy',
-      sub: 'Medicine Store & Billing',
+      label: 'Pharmacy & Supply',
+      sub: 'Dispensing, Inventory & Procurement',
       icon: Pill,
       accentColor: '#059669',
-      badge: 'App 9'
+      badge: 'Operations'
     },
     {
       id: 'central_hub' as AppRoleId,
-      label: 'Master Directory',
-      sub: 'Patient Records Database',
+      label: 'Patient Records (EMR)',
+      sub: 'Medical Histories & Clinic Directory',
       icon: Database,
       accentColor: '#38BDF8',
-      badge: 'Hub 8'
+      badge: 'EMR'
     }
   ];
 

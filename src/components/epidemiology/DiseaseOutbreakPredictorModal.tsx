@@ -5,6 +5,7 @@ import {
   Map as MapIcon
 } from 'lucide-react';
 import { OpenStreetMapViewer, MapMarkerItem, MapCircleItem } from '../common/OpenStreetMapViewer';
+import { showToast } from '../common/AppToast';
 
 interface DiseaseOutbreakPredictorModalProps {
   isOpen: boolean;
@@ -303,7 +304,7 @@ export function DiseaseOutbreakPredictorModal({
               </div>
 
               <button
-                onClick={() => alert(`Outbreak advisory issued for ${selectedZone.zoneName}! Municipal sanitary and hospital response teams dispatched.`)}
+                onClick={() => showToast(`Outbreak advisory issued for ${selectedZone.zoneName}! Municipal sanitary and hospital response teams dispatched.`)}
                 className="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs shadow flex items-center justify-center gap-2 transition"
               >
                 <Sparkles className="w-4 h-4" />

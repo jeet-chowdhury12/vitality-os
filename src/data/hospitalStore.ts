@@ -57,6 +57,9 @@ export interface LabOrderItem {
   isCriticalPanic?: boolean;
   criticalAlertMessage?: string;
   verifiedAt?: string;
+  homeCollection?: boolean;
+  collectionAddress?: string;
+  scheduledSlot?: string;
 }
 
 export interface HospitalBed {

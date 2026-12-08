@@ -1,17 +1,32 @@
-import React from 'react';
-import { 
-  UserPlus, ClipboardList, Stethoscope, FlaskConical, 
-  Activity, Database, Smartphone, ShieldCheck, ArrowRight,
-  Sparkles, ExternalLink, Download, Layers, Shield, Pill,
-  Cpu, Dna, Brain, Zap, Droplet, Hand, Compass, MapPin,
-  Calendar, FileText, MessageSquare, Navigation, Watch,
-  DollarSign, ShieldAlert, Heart, TrendingUp, Video, BarChart3, Camera
+import React, { useState } from 'react';
+import {
+  Building2,
+  Stethoscope,
+  FlaskConical,
+  Pill,
+  FileText,
+  ShieldAlert,
+  Droplet,
+  Scan,
+  ArrowRightLeft,
+  Activity,
+  HeartPulse,
+  Users,
+  Receipt,
+  PackageCheck,
+  Boxes,
+  Smartphone,
+  ChevronDown,
+  ArrowRight,
+  HeartHandshake,
+  Download,
+  ExternalLink
 } from 'lucide-react';
 import { AppRoleId } from '../common/AppSidebar';
-import GradientASCII from '../reactbits/GradientASCII';
 
 interface CentralLaunchpadProps {
   onSelectRole: (role: AppRoleId) => void;
+  onOpenModule?: (role: AppRoleId, subTab?: string) => void;
   onOpenPwaModal: () => void;
   onOpenTurjuman?: () => void;
   onOpenClinicSense?: () => void;
@@ -34,731 +49,594 @@ interface CentralLaunchpadProps {
   onOpenVirtualConsultation?: () => void;
 }
 
+type SegmentId = 'hospitals' | 'clinics' | 'laboratories' | 'pharmacy';
+type ProductPillar = 'clinical' | 'operational' | 'mobile';
+
+interface ProductDefinition {
+  id: string;
+  title: string;
+  subtitle?: string;
+  description: string;
+  workflowHint: string;
+  icon: React.FC<{ className?: string }>;
+  accentClass: string;
+  badgeText?: string;
+  onOpen: () => void;
+}
+
 export function CentralLaunchpad({
   onSelectRole,
+  onOpenModule,
   onOpenPwaModal,
-  onOpenTurjuman,
-  onOpenClinicSense,
-  onOpenGeoDispatch,
-  onOpenAiScheduler,
-  onOpenBedsideMonitor,
-  onOpenCodeBlue,
-  onOpenInteractionChecker,
-  onOpenDiagnosticScreening,
-  onOpenDischargeSummary,
   onOpenAdvocateGpt,
-  onOpenMentalHealth,
-  onOpenAmbulanceRoute,
-  onOpenRpm,
-  onOpenSmartPill,
-  onOpenOutbreakPredictor,
   onOpenBloodBank,
-  onOpenFraudDetection,
-  onOpenXrayDiagnostic,
-  onOpenVirtualConsultation
+  onOpenAiScheduler,
+  onOpenVirtualConsultation,
+  onOpenAmbulanceRoute,
+  onOpenCodeBlue,
+  onOpenXrayDiagnostic
 }: CentralLaunchpadProps) {
-  // 8 Hospital Staff & Patient Applications
-  const hospitalApps = [
+  const [selectedSegment, setSelectedSegment] = useState<SegmentId>('hospitals');
+  const [activePillar, setActivePillar] = useState<ProductPillar>('clinical');
+  const [expandedCardId, setExpandedCardId] = useState<string | null>('emr');
+
+  const launch = (role: AppRoleId, subTab?: string) => {
+    if (onOpenModule) {
+      onOpenModule(role, subTab);
+    } else {
+      onSelectRole(role);
+    }
+  };
+
+  const segments: {
+    id: SegmentId;
+    title: string;
+    description: string;
+    icon: React.FC<{ className?: string }>;
+    accent: string;
+    modules: { label: string; action: () => void }[];
+  }[] = [
     {
-      role: 'receptionist' as AppRoleId,
-      title: 'Reception & Admissions',
-      badge: 'App 1 • Front Office',
-      desc: 'Register new patients, issue hospital ID tokens, and manage outpatient clinic billing.',
-      accent: '#299DAB',
-      primaryColor: '#173B57',
-      icon: UserPlus
+      id: 'hospitals',
+      title: 'For hospitals',
+      description: 'Supercharge your hospital operations with seamless, patient centric technology.',
+      icon: Building2,
+      accent: 'from-teal-600 to-cyan-700',
+      modules: [
+        { label: 'ADT', action: () => launch('receptionist', 'registration') },
+        { label: 'Nursing app', action: () => launch('assistant') },
+        { label: 'Doctor app', action: () => launch('doctor') },
+        { label: 'Ambulatory', action: () => launch('assistant') },
+        { label: 'EMR', action: () => launch('central_hub') },
+        { label: 'Patient app', action: () => window.open('/patient-portal-app/index.html', '_blank') }
+      ]
     },
     {
-      role: 'assistant' as AppRoleId,
-      title: 'Triage & Vitals Station',
-      badge: 'App 2 • Health Check',
-      desc: 'Check blood pressure, pulse, oxygen, record symptoms, and route patient to the right doctor.',
-      accent: '#35B69A',
-      primaryColor: '#176B65',
-      icon: ClipboardList
+      id: 'clinics',
+      title: 'For clinics',
+      description: 'Optimizing clinic workflows with intuitive solutions for better patients outcomes.',
+      icon: Stethoscope,
+      accent: 'from-indigo-600 to-blue-700',
+      modules: [
+        { label: 'Patient Management System', action: () => launch('receptionist', 'registration') },
+        { label: 'EMR', action: () => launch('central_hub') }
+      ]
     },
     {
-      role: 'doctor' as AppRoleId,
-      title: "Doctor's Consultation",
-      badge: 'App 3 • Consultation Chamber',
-      desc: 'Review medical records, write digital prescriptions, and order lab tests directly.',
-      accent: '#697FE5',
-      primaryColor: '#192D46',
-      icon: Stethoscope
+      id: 'laboratories',
+      title: 'For laboratories',
+      description: 'Revolutionizing lab efficiency with precision-driven tech for quicker, accurate results.',
+      icon: FlaskConical,
+      accent: 'from-violet-600 to-purple-700',
+      modules: [
+        { label: 'Laboratory Information System', action: () => launch('lab', 'worklist') }
+      ]
     },
     {
-      role: 'lab' as AppRoleId,
-      title: 'Diagnostic & Blood Lab',
-      badge: 'App 4 • Lab & Scan Results',
-      desc: 'Catalog of blood tests and scans, sample barcode tracking, and urgent panic alerts.',
-      accent: '#8B75D7',
-      primaryColor: '#34466F',
-      icon: FlaskConical
-    },
-    {
-      role: 'patient' as AppRoleId,
-      title: 'Patient Mobile Health App',
-      badge: 'App 5 • Mobile Health Pocket',
-      desc: 'Daily medicine schedule, prescription explainer in simple everyday words, and offline emergency pass.',
-      accent: '#10B981',
-      primaryColor: '#064E3B',
-      icon: Smartphone
-    },
-    {
-      role: 'maintenance' as AppRoleId,
-      title: 'Hospital Beds & Operations',
-      badge: 'App 6 • Operational Telemetry',
-      desc: 'Live ICU and general bed capacity, oxygen supply tracking, doctor duty schedule, and ward status.',
-      accent: '#E0A84C',
-      primaryColor: '#101F32',
-      icon: Activity
-    },
-    {
-      role: 'pharmacy' as AppRoleId,
-      title: 'Hospital Pharmacy',
-      badge: 'App 9 • Medicine Store & POS',
-      desc: 'Prescription medicine dispenser, pharmacy counter billing, emergency supplies, and drug inventory.',
-      accent: '#059669',
-      primaryColor: '#064E3B',
-      icon: Pill
-    },
-    {
-      role: 'central_hub' as AppRoleId,
-      title: 'Master Patient Registry',
-      badge: 'Hub 8 • Core Data Backbone',
-      desc: 'Central hospital patient directory and verified health records shared across all departments.',
-      accent: '#38BDF8',
-      primaryColor: '#0F172A',
-      icon: Database
+      id: 'pharmacy',
+      title: 'For pharmacy',
+      description: 'Streamlining inventory to ensure prompt and reliable service for every customer.',
+      icon: Pill,
+      accent: 'from-emerald-600 to-teal-700',
+      modules: [
+        { label: 'Pharmacy Management System', action: () => launch('pharmacy', 'pos') }
+      ]
     }
   ];
 
+  const clinicalProducts: ProductDefinition[] = [
+    {
+      id: 'emr',
+      title: 'Electronic Medical Record (EMR)',
+      description: 'Streamlined digital record-keeping for patient data and medical history.',
+      workflowHint: 'Review allergies, vitals, past prescriptions, lab history, and update longitudinal patient profiles.',
+      icon: FileText,
+      accentClass: 'bg-sky-50 text-sky-700 border-sky-200',
+      onOpen: () => launch('central_hub')
+    },
+    {
+      id: 'lis',
+      title: 'Lab Information System (LIS)',
+      description: 'Transform laboratory operations with accurate results tracking.',
+      workflowHint: 'Process specimen barcodes, log pathology & biochemistry results, and send urgent findings to doctors.',
+      icon: FlaskConical,
+      accentClass: 'bg-violet-50 text-violet-700 border-violet-200',
+      onOpen: () => launch('lab', 'worklist')
+    },
+    {
+      id: 'ris',
+      title: 'Radiology Information System (RIS)',
+      description: 'Enable seamless radiology process integration.',
+      workflowHint: 'Review diagnostic imaging reports and coordinate radiology findings with doctors.',
+      icon: Scan,
+      accentClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+      onOpen: () => (onOpenXrayDiagnostic ? onOpenXrayDiagnostic() : launch('lab', 'worklist'))
+    },
+    {
+      id: 'adt',
+      title: 'Admission Discharge Transfer (ADT)',
+      description: 'Simplify patient admission and discharge processes with a user-friendly interface.',
+      workflowHint: 'Register walk-in patients, assign ward or ICU beds, transfer rooms, and finalize discharge clearance.',
+      icon: ArrowRightLeft,
+      accentClass: 'bg-cyan-50 text-cyan-700 border-cyan-200',
+      onOpen: () => launch('receptionist', 'registration')
+    },
+    {
+      id: 'ambulatory',
+      title: 'Ambulatory',
+      description: 'Enhancing healthcare agility and optimizing outpatient care.',
+      workflowHint: 'Triage outpatient visits, capture vitals, review appointments, and send patients cleanly to specialist chambers.',
+      icon: Activity,
+      accentClass: 'bg-teal-50 text-teal-700 border-teal-200',
+      onOpen: () => launch('assistant')
+    },
+    {
+      id: 'ot',
+      title: 'Operation Theatre (OT)',
+      description: 'Enhance surgical workflows with a unified interface.',
+      workflowHint: 'Coordinate operating room schedules, complete safety checklists, and track live surgical stages.',
+      icon: HeartPulse,
+      accentClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      onOpen: () => launch('maintenance', 'ot')
+    },
+    {
+      id: 'incidents',
+      title: 'Incident Management System',
+      description: 'Track, manage, and resolve incidents with real-time visibility.',
+      workflowHint: 'Report clinical or ward safety events, classify priority, and follow corrective resolution to closure.',
+      icon: ShieldAlert,
+      accentClass: 'bg-amber-50 text-amber-700 border-amber-200',
+      onOpen: () => launch('maintenance', 'incidents')
+    },
+    {
+      id: 'bloodbank',
+      title: 'Blood Bank',
+      description: 'Manage blood donations and distribution for optimal patient care.',
+      workflowHint: 'Track available PRBC and platelet units across blood groups and match urgent hospital requests.',
+      icon: Droplet,
+      accentClass: 'bg-rose-50 text-rose-700 border-rose-200',
+      onOpen: () => (onOpenBloodBank ? onOpenBloodBank() : launch('lab', 'bloodbank'))
+    }
+  ];
+
+  const operationalProducts: ProductDefinition[] = [
+    {
+      id: 'prm',
+      title: 'Patient Relationship Management',
+      description: 'Enhance patient engagement with tailored communication and support.',
+      workflowHint: 'Coordinate patient follow-ups, family caregiver explanations, and appointment confirmations.',
+      icon: Users,
+      accentClass: 'bg-teal-50 text-teal-700 border-teal-200',
+      onOpen: () => (onOpenAdvocateGpt ? onOpenAdvocateGpt() : launch('receptionist', 'doctors'))
+    },
+    {
+      id: 'billing',
+      title: 'Billing',
+      description: 'Simplify billing and refund processes with accurate, automated systems.',
+      workflowHint: 'Collect consultation fees, inpatient advances, deposits, and issue clear itemized receipts or refunds.',
+      icon: Receipt,
+      accentClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      onOpen: () => launch('receptionist', 'cashier')
+    },
+    {
+      id: 'pharmacy',
+      title: 'Pharmacy',
+      description: 'Optimize pharmacy operations with accurate management.',
+      workflowHint: 'Dispense active doctor prescriptions, verify drug interactions, and process counter billing smoothly.',
+      icon: Pill,
+      accentClass: 'bg-green-50 text-green-700 border-green-200',
+      onOpen: () => launch('pharmacy', 'pos')
+    },
+    {
+      id: 'procurement',
+      title: 'Procurement Module',
+      description: 'Streamline the procurement process with automated workflow.',
+      workflowHint: 'Create supplier purchase orders, approve reorders for low-stock items, and verify goods received.',
+      icon: PackageCheck,
+      accentClass: 'bg-amber-50 text-amber-700 border-amber-200',
+      onOpen: () => launch('pharmacy', 'po')
+    },
+    {
+      id: 'inventory',
+      title: 'Inventory',
+      description: 'Smart inventory solutions that empower patient care.',
+      workflowHint: 'Monitor live batch quantities, expiry windows, cold-chain storage, and ward medication stock.',
+      icon: Boxes,
+      accentClass: 'bg-sky-50 text-sky-700 border-sky-200',
+      onOpen: () => launch('pharmacy', 'inventory')
+    }
+  ];
+
+  const mobileProducts: ProductDefinition[] = [
+    {
+      id: 'vitality-care',
+      title: 'Vitality Care',
+      badgeText: 'Patient App',
+      description: 'Skip the queue: let your patients take charge.',
+      workflowHint: 'Patients sign in with email and PIN 0000 to book visits, schedule home sample collection, and read lab reports.',
+      icon: Smartphone,
+      accentClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      onOpen: () => window.open('/patient-portal-app/index.html', '_blank')
+    },
+    {
+      id: 'vitality-md',
+      title: 'Vitality MD',
+      badgeText: 'Doctor App',
+      description: 'EMR on mobile for doctors to manage patient care on-the-go.',
+      workflowHint: 'Inspect patient records, review booked consultations and shared reports, prescribe medicine, and order lab tests.',
+      icon: Stethoscope,
+      accentClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+      onOpen: () => launch('doctor')
+    },
+    {
+      id: 'vitality-flow',
+      title: 'Vitality Flow',
+      badgeText: 'Admin App',
+      description: 'Manage hospital operations remotely without delays.',
+      workflowHint: 'Oversee bed availability, Operation Theatre schedules, safety incidents, and facility equipment.',
+      icon: Building2,
+      accentClass: 'bg-amber-50 text-amber-700 border-amber-200',
+      onOpen: () => launch('maintenance', 'beds')
+    },
+    {
+      id: 'vitality-nurse',
+      title: 'Vitality Nurse',
+      badgeText: 'Nursing App',
+      description: 'Nurses digital assistant for better care delivery.',
+      workflowHint: 'Record vitals, compute bedside warning scores, and complete nursing handovers to attending physicians.',
+      icon: HeartHandshake,
+      accentClass: 'bg-teal-50 text-teal-700 border-teal-200',
+      onOpen: () => launch('assistant')
+    }
+  ];
+
+  const activeProducts =
+    activePillar === 'clinical'
+      ? clinicalProducts
+      : activePillar === 'operational'
+        ? operationalProducts
+        : mobileProducts;
+
+  const pillarHeadline =
+    activePillar === 'clinical'
+      ? { title: 'Clinical products', subtitle: 'Helping you deliver smarter, faster care' }
+      : activePillar === 'operational'
+        ? { title: 'Operational products', subtitle: 'Making your hospital run smoother every day' }
+        : { title: 'Mobile products', subtitle: 'Healthcare in your hands anytime, anywhere' };
+
+  const activeSegmentObj = segments.find(s => s.id === selectedSegment) || segments[0];
+
   return (
-    <div className="min-h-screen bg-[#F7F8F5] text-slate-800 p-4 md:p-8 transition-colors relative overflow-hidden">
-      {/* Background React Bits: GradientASCII */}
-      <div className="fixed inset-0 pointer-events-none opacity-30 z-0">
-        <GradientASCII />
-      </div>
-      <div className="max-w-7xl mx-auto space-y-8 relative z-10">
-        {/* Hero Section */}
-        <div className="rounded-3xl bg-gradient-to-br from-[#142B3B] via-[#173B57] to-[#168C86] text-white p-8 md:p-12 shadow-2xl relative overflow-hidden">
-          <div className="absolute right-0 top-0 bottom-0 w-96 bg-gradient-to-l from-teal-400/10 to-transparent pointer-events-none" />
-          
-          <div className="max-w-2xl relative z-10">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-bold text-teal-300 mb-4">
-              <Sparkles className="w-3.5 h-3.5" />
-              Vitality-OS • Smart Hospital Cloud OS
+    <div className="min-h-screen bg-[#F7F9F8] text-slate-900 p-4 md:p-8 pb-20">
+      <div className="max-w-7xl mx-auto space-y-10">
+        {/* Hero */}
+        <section className="rounded-3xl bg-gradient-to-br from-[#102A3A] via-[#154259] to-[#137974] text-white p-7 md:p-11 shadow-xl relative overflow-hidden">
+          <div className="max-w-3xl space-y-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-extrabold tracking-wide text-teal-200">
+              Vitality-OS
             </div>
-            <h1 className="text-3xl md:text-5xl font-black tracking-tight leading-tight mb-3">
-              Hospital Operations Launchpad
+            <h1 className="text-3xl md:text-5xl font-black tracking-tight leading-tight">
+              Healthcare tech powered by artificial intelligence (AI), to make care delivery faster, safer, and better.
             </h1>
-            <p className="text-sm md:text-base text-slate-200 leading-relaxed mb-6">
-              Launch and orchestrate hospital staff applications from one unified command center. All 6 internal portals communicate in real-time over the national DGHS Bangladesh Core FHIR R4 protocol.
+            <p className="text-sm md:text-base text-slate-200 leading-relaxed max-w-2xl">
+              Connected workflows built around real clinical, operational, and mobile teams — from hospitals and clinics to laboratories and pharmacies.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <button
+                onClick={() => launch('doctor')}
+                className="px-5 py-3 rounded-2xl bg-white text-slate-900 font-extrabold text-xs shadow-md hover:bg-slate-100 flex items-center gap-2 transition"
+              >
+                <Stethoscope className="w-4 h-4 text-teal-700" />
+                <span>Open Vitality MD (Doctor App)</span>
+              </button>
+              <a
+                href="/patient-portal-app/index.html"
+                target="_blank"
+                rel="noreferrer"
+                className="px-5 py-3 rounded-2xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-300/40 text-white font-bold text-xs flex items-center gap-2 transition"
+              >
+                <Smartphone className="w-4 h-4 text-teal-200" />
+                <span>Open Vitality Care (Patient App)</span>
+                <ExternalLink className="w-3.5 h-3.5 opacity-80" />
+              </a>
               <button
                 onClick={onOpenPwaModal}
-                className="px-5 py-3 rounded-2xl glass-btn text-slate-900 font-black text-xs shadow-lg flex items-center gap-2 transition-all hover:scale-105 active:scale-95"
+                className="px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-semibold text-xs flex items-center gap-2 transition"
               >
-                <Download className="w-4 h-4 text-[#168C86]" />
-                Install as Browser App / PWA
-              </button>
-              <button
-                onClick={() => onSelectRole('doctor')}
-                className="px-5 py-3 rounded-2xl glass-btn-primary text-white font-black text-xs flex items-center gap-2 transition-all hover:scale-105 active:scale-95 shadow-lg shadow-teal-500/25"
-              >
-                <Stethoscope className="w-4 h-4" />
-                Launch Doctor Cockpit
+                <Download className="w-4 h-4" />
+                <span>Install App</span>
               </button>
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Real-time Hospital Clinical Operations & Plant Telemetry Matrix */}
-        <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 text-white shadow-xl">
-          <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="font-extrabold text-xs uppercase tracking-wider text-slate-200">
-                Hospital Clinical Operations &amp; Facility Matrix
-              </span>
-            </div>
-            <span className="text-[10px] font-mono text-emerald-400 font-bold bg-emerald-950/60 px-3 py-1 rounded-full border border-emerald-800/80">
-              Connected Hospital Network • Live Data Sync
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* 1. Emergency Department */}
-            <div 
-              onClick={() => onSelectRole('assistant')}
-              className="p-4 bg-slate-950/80 rounded-2xl border border-slate-800 hover:border-emerald-500/50 cursor-pointer transition space-y-1 group"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase text-slate-400 flex items-center gap-1.5">
-                  <ClipboardList className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Emergency Triage</span>
-                </span>
-                <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-emerald-900/60 text-emerald-300">Triage Active</span>
-              </div>
-              <div className="font-extrabold text-white text-xs group-hover:text-emerald-300 transition">Bay 02 • Immediate Intake</div>
-              <p className="text-[10px] font-mono text-slate-400">Automatic Health Scoring • Fast Doctor Routing</p>
-            </div>
-
-            {/* 2. Automated Diagnostic Laboratory */}
-            <div 
-              onClick={() => onSelectRole('lab')}
-              className="p-4 bg-slate-950/80 rounded-2xl border border-slate-800 hover:border-sky-500/50 cursor-pointer transition space-y-1 group"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase text-slate-400 flex items-center gap-1.5">
-                  <FlaskConical className="w-3.5 h-3.5 text-sky-400" />
-                  <span>Pathology &amp; Biochemistry</span>
-                </span>
-                <span className="text-[9px] font-mono text-sky-300">Online</span>
-              </div>
-              <div className="font-extrabold text-white text-xs group-hover:text-sky-300 transition">Blood &amp; Chemistry Analyzers Active</div>
-              <p className="text-[10px] font-mono text-slate-400">Instant Lab Results • Urgent Doctor Alerts</p>
-            </div>
-
-            {/* 3. Inpatient Bed & ICU Matrix */}
-            <div 
-              onClick={() => onSelectRole('maintenance')}
-              className="p-4 bg-slate-950/80 rounded-2xl border border-slate-800 hover:border-amber-500/50 cursor-pointer transition space-y-1 group"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase text-slate-400 flex items-center gap-1.5">
-                  <Activity className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Inpatient Bed Matrix</span>
-                </span>
-                <span className="text-[9px] font-mono text-amber-300">12 Available</span>
-              </div>
-              <div className="font-extrabold text-white text-xs group-hover:text-amber-300 transition">60 Beds • 48 Occupied (80%)</div>
-              <p className="text-[10px] font-mono text-slate-400">Continuous Oxygen Tracking • Clean Air Isolation</p>
-            </div>
-
-            {/* 4. Biomedical Plant & Oxygen Telemetry */}
-            <div 
-              onClick={() => onSelectRole('maintenance')}
-              className="p-4 bg-slate-950/80 rounded-2xl border border-slate-800 hover:border-teal-500/50 cursor-pointer transition space-y-1 group"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase text-slate-400 flex items-center gap-1.5">
-                  <Droplet className="w-3.5 h-3.5 text-teal-400" />
-                  <span>Medical Gas Plant</span>
-                </span>
-                <span className="text-[9px] font-mono text-teal-300">Safe Pressure</span>
-              </div>
-              <div className="font-extrabold text-white text-xs group-hover:text-teal-300 transition">Hospital Oxygen Tank: 98.4% Full</div>
-              <p className="text-[10px] font-mono text-slate-400">Backup Generator Ready • Clean Air Ventilation</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Strategic 6-Sector Clinical AI & Systems Architecture */}
-        <div className="space-y-6">
-          <div className="flex items-center justify-between">
+        {/* Care Settings: Hospitals, Clinics, Laboratories, Pharmacy */}
+        <section className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 text-teal-800 text-xs font-bold border border-teal-200 mb-1">
-                <Sparkles className="w-3.5 h-3.5 text-teal-600" />
-                Integrated Healthcare Ecosystem • 6 Strategic Sectors
-              </div>
-              <h2 className="text-2xl font-black text-[#142B3B]">Next-Gen Clinical AI &amp; IoT Architecture</h2>
-              <p className="text-xs text-slate-500">Autonomous clinical intelligence from pre-hospital transit to bedside robotics and population epidemiology.</p>
-            </div>
-            <span className="text-xs font-mono font-bold text-teal-700 bg-teal-50 px-3 py-1.5 rounded-full border border-teal-200">
-              17 Strategic Modules Online
-            </span>
-          </div>
-
-          {/* Sector 1: Emergency & Pre-Hospital Care */}
-          <div className="space-y-3">
-            <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" />
-              <h3 className="text-xs font-extrabold text-slate-700 uppercase tracking-wider">
-                Sector 1: Emergency &amp; Ambulance Services
-              </h3>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div 
-                onClick={onOpenAmbulanceRoute}
-                className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-rose-950 border border-rose-500/30 hover:border-rose-400 text-white cursor-pointer shadow-sm hover:shadow-xl transition-all group"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-300 flex items-center justify-center">
-                    <Navigation className="w-4 h-4" />
-                  </div>
-                  <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300">AMBULANCE GPS</span>
-                </div>
-                <h4 className="text-xs font-bold group-hover:text-rose-300 transition-colors">Ambulance Emergency GPS Router</h4>
-                <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                  Fastest hospital route navigation with traffic signals priority for emergency ambulances.
-                </p>
-                <div className="mt-2 text-[10px] text-rose-400 font-bold flex items-center gap-1">
-                  <span>Track Ambulance</span> &rarr;
-                </div>
-              </div>
-
-              <div 
-                onClick={onOpenTurjuman}
-                className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-rose-950/70 border border-rose-500/30 hover:border-rose-400 text-white cursor-pointer shadow-sm hover:shadow-xl transition-all group"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-300 flex items-center justify-center">
-                    <Camera className="w-4 h-4" />
-                  </div>
-                  <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300">CAMERA AI</span>
-                </div>
-                <h4 className="text-xs font-bold group-hover:text-rose-300 transition-colors">Camera &amp; Distress AI Scanner</h4>
-                <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                  Live camera scan for distressed or unresponsive patients. Identifies signs, explains clinical condition, prevents dangerous bystander mistakes (e.g. cardiac arrest vs dehydration), and gives step-by-step emergency steps.
-                </p>
-                <div className="mt-2 text-[10px] text-rose-400 font-bold flex items-center gap-1">
-                  <span>Open Distress Scanner</span> &rarr;
-                </div>
-              </div>
-
-              <div 
-                onClick={onOpenClinicSense}
-                className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-sky-950 border border-sky-500/30 hover:border-sky-400 text-white cursor-pointer shadow-sm hover:shadow-xl transition-all group"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="w-8 h-8 rounded-xl bg-sky-500/20 text-sky-300 flex items-center justify-center">
-                    <Compass className="w-4 h-4" />
-                  </div>
-                  <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">URGENCY CHECK</span>
-                </div>
-                <h4 className="text-xs font-bold group-hover:text-sky-300 transition-colors">Emergency Urgency Checker</h4>
-                <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                  Quickly checks symptoms to advise whether you need the Emergency Room or outpatient clinic.
-                </p>
-                <div className="mt-2 text-[10px] text-sky-400 font-bold flex items-center gap-1">
-                  <span>Check Urgency</span> &rarr;
-                </div>
-              </div>
-
-              <div 
-                onClick={onOpenCodeBlue}
-                className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-rose-950 border border-rose-500/30 hover:border-rose-400 text-white cursor-pointer shadow-sm hover:shadow-xl transition-all group"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-300 flex items-center justify-center">
-                    <Zap className="w-4 h-4" />
-                  </div>
-                  <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300">CPR GUIDE</span>
-                </div>
-                <h4 className="text-xs font-bold group-hover:text-rose-300 transition-colors">Emergency CPR &amp; Life Support Guide</h4>
-                <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                  Real-time CPR metronome timer and voice guidance for medical teams during cardiac arrest.
-                </p>
-                <div className="mt-2 text-[10px] text-rose-400 font-bold flex items-center gap-1">
-                  <span>Start CPR Guide</span> &rarr;
-                </div>
-              </div>
+              <h2 className="text-2xl font-black text-slate-900">Built for every care setting</h2>
+              <p className="text-sm text-slate-500">Choose your setting to open its dedicated tools right away.</p>
             </div>
           </div>
 
-          {/* Sector 2: Doctor Decision Support & Inpatient Care */}
-          <div className="space-y-3">
-            <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-teal-500" />
-              <h3 className="text-xs font-extrabold text-slate-700 uppercase tracking-wider">
-                Sector 2: Doctor Decision Support &amp; Patient Bedside Care
-              </h3>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div 
-                onClick={onOpenInteractionChecker}
-                className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-amber-950 border border-amber-500/30 hover:border-amber-400 text-white cursor-pointer shadow-sm hover:shadow-xl transition-all group"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center">
-                    <Pill className="w-4 h-4" />
-                  </div>
-                  <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">DRUG SAFETY</span>
-                </div>
-                <h4 className="text-xs font-bold group-hover:text-amber-300 transition-colors">Medicine Safety &amp; Conflict Checker</h4>
-                <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                  Scans prescriptions to prevent dangerous side effects when taking multiple medicines together.
-                </p>
-                <div className="mt-2 text-[10px] text-amber-400 font-bold flex items-center gap-1">
-                  <span>Check Medicines</span> &rarr;
-                </div>
-              </div>
-
-              <div 
-                onClick={onOpenRpm}
-                className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-cyan-950 border border-cyan-500/30 hover:border-cyan-400 text-white cursor-pointer shadow-sm hover:shadow-xl transition-all group"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-300 flex items-center justify-center">
-                    <Watch className="w-4 h-4" />
-                  </div>
-                  <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300">WEARABLES</span>
-                </div>
-                <h4 className="text-xs font-bold group-hover:text-cyan-300 transition-colors">Wearable Health Monitor</h4>
-                <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                  Monitors heart rhythm, blood oxygen, and sugar levels with instant irregular heartbeat alerts.
-                </p>
-                <div className="mt-2 text-[10px] text-cyan-400 font-bold flex items-center gap-1">
-                  <span>View Live Vitals</span> &rarr;
-                </div>
-              </div>
-
-              <div 
-                onClick={onOpenBedsideMonitor}
-                className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-emerald-950 border border-emerald-500/30 hover:border-emerald-400 text-white cursor-pointer shadow-sm hover:shadow-xl transition-all group"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center">
-                    <Activity className="w-4 h-4" />
-                  </div>
-                  <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">BEDSIDE CARE</span>
-                </div>
-                <h4 className="text-xs font-bold group-hover:text-emerald-300 transition-colors">Bedside Patient Health Monitor</h4>
-                <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                  Watches patient vitals around the clock and immediately alerts on-duty nurses if condition drops.
-                </p>
-                <div className="mt-2 text-[10px] text-emerald-400 font-bold flex items-center gap-1">
-                  <span>Open Bed Monitor</span> &rarr;
-                </div>
-              </div>
-
-              <div 
-                onClick={onOpenDischargeSummary}
-                className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-teal-950 border border-teal-500/30 hover:border-teal-400 text-white cursor-pointer shadow-sm hover:shadow-xl transition-all group"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="w-8 h-8 rounded-xl bg-teal-500/20 text-teal-300 flex items-center justify-center">
-                    <FileText className="w-4 h-4" />
-                  </div>
-                  <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-teal-500/20 text-teal-300">DISCHARGE</span>
-                </div>
-                <h4 className="text-xs font-bold group-hover:text-teal-300 transition-colors">Hospital Discharge Instructions</h4>
-                <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                  Creates clear, easy-to-read discharge directions for patients and families in plain English and বাংলা.
-                </p>
-                <div className="mt-2 text-[10px] text-teal-400 font-bold flex items-center gap-1">
-                  <span>Generate Instructions</span> &rarr;
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Sector 3: Hospital Operations & Bed Management */}
-          <div className="space-y-3">
-            <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" />
-              <h3 className="text-xs font-extrabold text-slate-700 uppercase tracking-wider">
-                Sector 3: Hospital Operations &amp; Bed Capacity Management
-              </h3>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div 
-                onClick={onOpenAiScheduler}
-                className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-indigo-950 border border-indigo-500/30 hover:border-indigo-400 text-white cursor-pointer shadow-sm hover:shadow-xl transition-all group"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center">
-                    <Calendar className="w-4 h-4" />
-                  </div>
-                  <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300">SCHEDULER</span>
-                </div>
-                <h4 className="text-xs font-bold group-hover:text-indigo-300 transition-colors">Smart Doctor Appointment Scheduler</h4>
-                <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                  Schedules clinic visits and reduces waiting room crowding by predicting appointment times accurately.
-                </p>
-                <div className="mt-2 text-[10px] text-indigo-400 font-bold flex items-center gap-1">
-                  <span>Book Appointment</span> &rarr;
-                </div>
-              </div>
-
-              <div 
-                onClick={onOpenGeoDispatch}
-                className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-emerald-950 border border-emerald-500/30 hover:border-emerald-400 text-white cursor-pointer shadow-sm hover:shadow-xl transition-all group"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center">
-                    <MapPin className="w-4 h-4" />
-                  </div>
-                  <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">BED FINDER</span>
-                </div>
-                <h4 className="text-xs font-bold group-hover:text-emerald-300 transition-colors">Emergency Bed &amp; ICU Locator</h4>
-                <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                  Finds available ICU, CCU, and general hospital beds nearby and reserves them before arrival.
-                </p>
-                <div className="mt-2 text-[10px] text-emerald-400 font-bold flex items-center gap-1">
-                  <span>Find &amp; Lock Bed</span> &rarr;
-                </div>
-              </div>
-
-              <div 
-                onClick={() => onSelectRole('maintenance')}
-                className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-700/60 hover:border-teal-400 text-white cursor-pointer shadow-sm hover:shadow-xl transition-all group"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="w-8 h-8 rounded-xl bg-slate-800 text-teal-300 flex items-center justify-center">
-                    <Activity className="w-4 h-4" />
-                  </div>
-                  <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300">WARD ROOMS</span>
-                </div>
-                <h4 className="text-xs font-bold group-hover:text-teal-300 transition-colors">Hospital Ward &amp; Room Management</h4>
-                <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                  Tracks hospital ward rooms, bed cleaning status, and patient bed transfers.
-                </p>
-                <div className="mt-2 text-[10px] text-teal-400 font-bold flex items-center gap-1">
-                  <span>View Ward Rooms</span> &rarr;
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Sector 4: Home Care & Family Support */}
-          <div className="space-y-3">
-            <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-              <h3 className="text-xs font-extrabold text-slate-700 uppercase tracking-wider">
-                Sector 4: Outpatient &amp; Family Caregiver Support
-              </h3>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div 
-                onClick={onOpenMentalHealth}
-                className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-teal-950 border border-teal-500/30 hover:border-teal-400 text-white cursor-pointer shadow-sm hover:shadow-xl transition-all group"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="w-8 h-8 rounded-xl bg-teal-500/20 text-teal-300 flex items-center justify-center">
-                    <Brain className="w-4 h-4" />
-                  </div>
-                  <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-teal-500/20 text-teal-300">WELLNESS AI</span>
-                </div>
-                <h4 className="text-xs font-bold group-hover:text-teal-300 transition-colors">Mental Health Support Assistant</h4>
-                <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                  Gentle conversational counseling guide for stress relief, anxiety, and everyday mental wellness.
-                </p>
-                <div className="mt-2 text-[10px] text-teal-400 font-bold flex items-center gap-1">
-                  <span>Start Conversation</span> &rarr;
-                </div>
-              </div>
-
-              <div 
-                onClick={onOpenSmartPill}
-                className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-indigo-950 border border-indigo-500/30 hover:border-indigo-400 text-white cursor-pointer shadow-sm hover:shadow-xl transition-all group"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center">
-                    <Pill className="w-4 h-4" />
-                  </div>
-                  <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300">PILL ALARM</span>
-                </div>
-                <h4 className="text-xs font-bold group-hover:text-indigo-300 transition-colors">Daily Medicine Box &amp; Reminder</h4>
-                <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                  Tracks daily doses and sends sound alerts to help patients take their medicine on time.
-                </p>
-                <div className="mt-2 text-[10px] text-indigo-400 font-bold flex items-center gap-1">
-                  <span>Check Doses</span> &rarr;
-                </div>
-              </div>
-
-              <div 
-                onClick={onOpenAdvocateGpt}
-                className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-emerald-950 border border-emerald-500/30 hover:border-emerald-400 text-white cursor-pointer shadow-sm hover:shadow-xl transition-all group"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center">
-                    <MessageSquare className="w-4 h-4" />
-                  </div>
-                  <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">FAMILY GUIDE</span>
-                </div>
-                <h4 className="text-xs font-bold group-hover:text-emerald-300 transition-colors">Family Caregiver Health Explainer</h4>
-                <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                  Explains medicines and lab numbers in simple everyday words for families on WhatsApp.
-                </p>
-                <div className="mt-2 text-[10px] text-emerald-400 font-bold flex items-center gap-1">
-                  <span>Open Family Hub</span> &rarr;
-                </div>
-              </div>
-
-              <div 
-                onClick={onOpenVirtualConsultation}
-                className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-teal-950 border border-teal-500/30 hover:border-teal-400 text-white cursor-pointer shadow-sm hover:shadow-xl transition-all group"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="w-8 h-8 rounded-xl bg-teal-500/20 text-teal-300 flex items-center justify-center">
-                    <Video className="w-4 h-4" />
-                  </div>
-                  <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-teal-500/20 text-teal-300">VIDEO CALL</span>
-                </div>
-                <h4 className="text-xs font-bold group-hover:text-teal-300 transition-colors">Virtual Doctor Video Consultation</h4>
-                <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                  Secure video consultation with hospital doctors for remote health checkups and advice.
-                </p>
-                <div className="mt-2 text-[10px] text-teal-400 font-bold flex items-center gap-1">
-                  <span>Start Video Call</span> &rarr;
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Sector 5: Public Health & Blood Supply */}
-          <div className="space-y-3">
-            <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
-              <h3 className="text-xs font-extrabold text-slate-700 uppercase tracking-wider">
-                Sector 5: Public Health &amp; Emergency Blood Supply
-              </h3>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div 
-                onClick={onOpenOutbreakPredictor}
-                className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-amber-950 border border-amber-500/30 hover:border-amber-400 text-white cursor-pointer shadow-sm hover:shadow-xl transition-all group"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center">
-                    <TrendingUp className="w-4 h-4" />
-                  </div>
-                  <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">OUTBREAK MAP</span>
-                </div>
-                <h4 className="text-xs font-bold group-hover:text-amber-300 transition-colors">Community Disease Outbreak Monitor</h4>
-                <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                  Tracks fever, dengue, and infection clusters across districts to stop outbreaks early.
-                </p>
-                <div className="mt-2 text-[10px] text-amber-400 font-bold flex items-center gap-1">
-                  <span>Track Outbreaks</span> &rarr;
-                </div>
-              </div>
-
-              <div 
-                onClick={onOpenBloodBank}
-                className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-rose-950 border border-rose-500/30 hover:border-rose-400 text-white cursor-pointer shadow-sm hover:shadow-xl transition-all group"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-300 flex items-center justify-center">
-                    <Droplet className="w-4 h-4" />
-                  </div>
-                  <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300">BLOOD BANK</span>
-                </div>
-                <h4 className="text-xs font-bold group-hover:text-rose-300 transition-colors">Emergency Blood Bank &amp; Donor Finder</h4>
-                <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                  Locates compatible blood donors and emergency blood units nearby in real time.
-                </p>
-                <div className="mt-2 text-[10px] text-rose-400 font-bold flex items-center gap-1">
-                  <span>Find Blood Units</span> &rarr;
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Sector 6: Medical Billing & Hospital Financial Accuracy */}
-          <div className="space-y-3">
-            <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-purple-500" />
-              <h3 className="text-xs font-extrabold text-slate-700 uppercase tracking-wider">
-                Sector 6: Hospital Bill &amp; Billing Accuracy Defense
-              </h3>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div 
-                onClick={onOpenFraudDetection}
-                className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-indigo-950 border border-indigo-500/30 hover:border-indigo-400 text-white cursor-pointer shadow-sm hover:shadow-xl transition-all group"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center">
-                    <ShieldAlert className="w-4 h-4" />
-                  </div>
-                  <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300">BILL AUDITOR</span>
-                </div>
-                <h4 className="text-xs font-bold group-hover:text-indigo-300 transition-colors">Hospital Bill &amp; Billing Accuracy Auditor</h4>
-                <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                  Checks hospital bills to protect patients from duplicate charges and billing mistakes.
-                </p>
-                <div className="mt-2 text-[10px] text-indigo-400 font-bold flex items-center gap-1">
-                  <span>Audit Bill</span> &rarr;
-                </div>
-              </div>
-
-              <div 
-                onClick={() => onSelectRole('central_hub')}
-                className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-700/60 hover:border-teal-400 text-white cursor-pointer shadow-sm hover:shadow-xl transition-all group"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="w-8 h-8 rounded-xl bg-slate-800 text-teal-300 flex items-center justify-center">
-                    <ShieldCheck className="w-4 h-4" />
-                  </div>
-                  <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300">VERIFIED LOGS</span>
-                </div>
-                <h4 className="text-xs font-bold group-hover:text-teal-300 transition-colors">Patient Master Records &amp; Change History</h4>
-                <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                  Complete history tracking every medicine dispensed, prescription written, and record update.
-                </p>
-                <div className="mt-2 text-[10px] text-teal-400 font-bold flex items-center gap-1">
-                  <span>Open Master Records</span> &rarr;
-                </div>
-              </div>
-            </div>
-          </div>
-
-        </div>
-
-        {/* 6 Hospital Internal Apps Grid (Features 6 Block) */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="text-xl font-extrabold text-[#142B3B]">Hospital Operational Hubs</h2>
-              <p className="text-xs text-slate-500">Select an operational station to begin clinical workflow.</p>
-            </div>
-            <span className="text-xs font-mono font-bold text-slate-500">6 Connected Portals</span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {hospitalApps.map(app => {
-              const Icon = app.icon;
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            {segments.map(seg => {
+              const Icon = seg.icon;
+              const isSelected = seg.id === selectedSegment;
               return (
                 <div
-                  key={app.role}
-                  onClick={() => onSelectRole(app.role)}
-                  className="glass-card rounded-3xl p-6 border border-white/80 hover:border-teal-400/50 shadow-lg hover:shadow-2xl transition-all cursor-pointer group flex flex-col justify-between hover:scale-[1.01]"
-                  style={{ borderTopColor: app.accent, borderTopWidth: '4px' }}
+                  key={seg.id}
+                  onClick={() => setSelectedSegment(seg.id)}
+                  className={`rounded-3xl p-5 border transition-all cursor-pointer flex flex-col justify-between ${
+                    isSelected
+                      ? 'bg-white border-teal-500 shadow-lg ring-1 ring-teal-500/20'
+                      : 'bg-white/90 border-slate-200 hover:border-slate-300 shadow-sm'
+                  }`}
                 >
                   <div>
                     <div className="flex items-center justify-between mb-3">
-                      <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider">
-                        {app.badge}
-                      </span>
-                      <div 
-                        className="w-10 h-10 rounded-2xl flex items-center justify-center text-white transition-transform group-hover:scale-110 shadow"
-                        style={{ backgroundColor: app.primaryColor }}
-                      >
+                      <div className={`w-10 h-10 rounded-2xl bg-gradient-to-br ${seg.accent} text-white flex items-center justify-center shadow`}>
                         <Icon className="w-5 h-5" />
                       </div>
+                      {isSelected && (
+                        <span className="text-[11px] font-bold text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-full border border-teal-200">
+                          Selected
+                        </span>
+                      )}
                     </div>
-
-                    <h3 className="text-base font-extrabold text-slate-900 mb-1.5 group-hover:text-teal-600 transition-colors">
-                      {app.title}
-                    </h3>
-                    <p className="text-xs text-slate-500 leading-relaxed">
-                      {app.desc}
-                    </p>
+                    <h3 className="text-lg font-extrabold text-slate-900 mb-1.5">{seg.title}</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed mb-4">{seg.description}</p>
                   </div>
 
-                  <div className="pt-4 mt-6 border-t border-slate-100/80 flex items-center justify-between">
-                    <button className="glass-btn px-4 py-2 rounded-xl text-xs font-black flex items-center gap-2 group-hover:bg-white transition-all shadow-sm">
-                      <span style={{ color: app.accent }}>Open Station</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-slate-500 group-hover:translate-x-1 transition-transform" />
+                  <div className="flex flex-wrap gap-1.5 pt-3 border-t border-slate-100">
+                    {seg.modules.map(mod => (
+                      <button
+                        key={mod.label}
+                        type="button"
+                        onClick={e => {
+                          e.stopPropagation();
+                          mod.action();
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-teal-600 hover:text-white text-slate-700 text-[11px] font-bold transition"
+                      >
+                        {mod.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Active Setting Strip */}
+          <div className="rounded-2xl bg-white border border-slate-200 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+            <div className="text-xs text-slate-700">
+              <strong className="text-slate-900">{activeSegmentObj.title}:</strong> {activeSegmentObj.description}
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              {activeSegmentObj.modules.map(m => (
+                <button
+                  key={m.label}
+                  onClick={m.action}
+                  className="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-1.5 transition"
+                >
+                  <span>{m.label}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Our Products: Clinical / Operational / Mobile */}
+        <section className="space-y-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 pb-4">
+            <div>
+              <span className="text-xs font-bold text-teal-700">Our products</span>
+              <h2 className="text-2xl md:text-3xl font-black text-slate-900 mt-0.5">
+                {pillarHeadline.title}
+              </h2>
+              <p className="text-sm text-slate-500 mt-0.5">{pillarHeadline.subtitle}</p>
+            </div>
+
+            {/* 3 Pillar Switcher */}
+            <div className="inline-flex p-1.5 rounded-2xl bg-white border border-slate-200 shadow-sm">
+              {(['clinical', 'operational', 'mobile'] as ProductPillar[]).map(pillar => {
+                const active = activePillar === pillar;
+                const label =
+                  pillar === 'clinical'
+                    ? `Clinical (${clinicalProducts.length})`
+                    : pillar === 'operational'
+                      ? `Operational (${operationalProducts.length})`
+                      : `Mobile (${mobileProducts.length})`;
+                return (
+                  <button
+                    key={pillar}
+                    onClick={() => {
+                      setActivePillar(pillar);
+                      setExpandedCardId(null);
+                    }}
+                    className={`px-4 py-2 rounded-xl text-xs font-extrabold transition ${
+                      active
+                        ? 'bg-slate-900 text-white shadow'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Product Accordion & Launch Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {activeProducts.map(product => {
+              const Icon = product.icon;
+              const isExpanded = expandedCardId === product.id;
+              return (
+                <div
+                  key={product.id}
+                  className={`rounded-3xl bg-white border transition-all flex flex-col justify-between ${
+                    isExpanded
+                      ? 'border-teal-500 shadow-lg ring-1 ring-teal-500/20'
+                      : 'border-slate-200 hover:border-slate-300 shadow-sm'
+                  }`}
+                >
+                  <div className="p-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-3.5">
+                        <div className={`w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 ${product.accentClass}`}>
+                          <Icon className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className="text-base font-extrabold text-slate-900">{product.title}</h3>
+                            {product.badgeText && (
+                              <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">
+                                {product.badgeText}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-slate-600 mt-1 leading-relaxed">{product.description}</p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setExpandedCardId(isExpanded ? null : product.id)}
+                        aria-label={`Toggle ${product.title} details`}
+                        className="p-2 rounded-xl hover:bg-slate-100 text-slate-500 transition shrink-0"
+                      >
+                        <ChevronDown className={`w-4 h-4 transition-transform ${isExpanded ? 'rotate-180 text-teal-700' : ''}`} />
+                      </button>
+                    </div>
+
+                    {isExpanded && (
+                      <div className="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-600 leading-relaxed">
+                        {product.workflowHint}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="px-5 py-3.5 bg-slate-50/80 border-t border-slate-100 rounded-b-3xl flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={() => setExpandedCardId(isExpanded ? null : product.id)}
+                      className="text-xs font-semibold text-slate-500 hover:text-slate-800 transition"
+                    >
+                      {isExpanded ? 'Hide details' : 'How it helps'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={product.onOpen}
+                      className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-1.5 transition"
+                    >
+                      <span>Open</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
               );
             })}
           </div>
-        </div>
+
+          {/* Pillar Cross-Links matching requested navigation flow */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {onOpenAiScheduler && (
+                <button
+                  onClick={onOpenAiScheduler}
+                  className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-teal-400 text-xs font-bold text-slate-700 transition"
+                >
+                  Appointment Scheduler
+                </button>
+              )}
+              {onOpenVirtualConsultation && (
+                <button
+                  onClick={onOpenVirtualConsultation}
+                  className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-teal-400 text-xs font-bold text-slate-700 transition"
+                >
+                  Video Consultation
+                </button>
+              )}
+              {onOpenAmbulanceRoute && (
+                <button
+                  onClick={onOpenAmbulanceRoute}
+                  className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-rose-400 text-xs font-bold text-slate-700 transition"
+                >
+                  Ambulance Dispatch
+                </button>
+              )}
+              {onOpenCodeBlue && (
+                <button
+                  onClick={onOpenCodeBlue}
+                  className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-rose-400 text-xs font-bold text-rose-700 transition"
+                >
+                  CPR Guide
+                </button>
+              )}
+            </div>
+
+            {activePillar === 'clinical' && (
+              <button
+                onClick={() => {
+                  setActivePillar('operational');
+                  setExpandedCardId(null);
+                }}
+                className="text-xs font-extrabold text-teal-700 hover:text-teal-900 flex items-center gap-1 transition"
+              >
+                <span>Explore Operational Products</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            )}
+            {activePillar === 'operational' && (
+              <button
+                onClick={() => {
+                  setActivePillar('mobile');
+                  setExpandedCardId(null);
+                }}
+                className="text-xs font-extrabold text-teal-700 hover:text-teal-900 flex items-center gap-1 transition"
+              >
+                <span>Explore Mobile Products</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            )}
+            {activePillar === 'mobile' && (
+              <button
+                onClick={() => {
+                  setActivePillar('clinical');
+                  setExpandedCardId(null);
+                }}
+                className="text-xs font-extrabold text-teal-700 hover:text-teal-900 flex items-center gap-1 transition"
+              >
+                <span>Explore Clinical Products</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </section>
       </div>
     </div>
   );

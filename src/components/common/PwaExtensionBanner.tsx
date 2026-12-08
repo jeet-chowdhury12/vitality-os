@@ -3,6 +3,7 @@ import {
   Download, Chrome, Smartphone, Monitor, ShieldCheck, 
   Sparkles, X, CheckCircle, ExternalLink, ArrowRight
 } from 'lucide-react';
+import { showToast } from './AppToast';
 
 interface PwaExtensionBannerProps {
   isOpen: boolean;
@@ -37,7 +38,7 @@ export function PwaExtensionBanner({ isOpen, onClose }: PwaExtensionBannerProps)
       }
       setDeferredPrompt(null);
     } else {
-      alert('To install Vitality-OS as a desktop or mobile browser application:\n\n1. In Chrome / Edge: Click the "Install" icon (computer screen with down arrow) in the address bar.\n2. Or click the 3-dots menu -> "Save and share" -> "Install Vitality-OS".\n3. On iPhone Safari: Tap Share -> "Add to Home Screen".');
+      showToast('To install Vitality-OS as a desktop or mobile browser application:\n\n1. In Chrome / Edge: Click the "Install" icon (computer screen with down arrow) in the address bar.\n2. Or click the 3-dots menu -> "Save and share" -> "Install Vitality-OS".\n3. On iPhone Safari: Tap Share -> "Add to Home Screen".');
     }
   };
 
@@ -66,30 +67,30 @@ export function PwaExtensionBanner({ isOpen, onClose }: PwaExtensionBannerProps)
           </div>
 
           <h2 className="text-2xl font-extrabold text-white mb-2">
-            Install Vitality-OS on Any Device
+            Use on Any Phone or Workstation
           </h2>
           <p className="text-sm text-slate-400 mb-6 leading-relaxed">
-            Run Vitality-OS standalone without browser tabs. Instant desktop workstation access for doctors and nurses, and mobile home screen app for patients with offline synchronization.
+            Open your hospital, clinic, lab, pharmacy, or patient portal as a clean app window without extra browser tabs.
           </p>
 
           {/* Three Feature Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
             <div className="p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/60 text-left">
               <Monitor className="w-5 h-5 text-teal-400 mb-2" />
-              <div className="text-xs font-bold text-white">Clinical Desktop</div>
-              <div className="text-[11px] text-slate-400 mt-0.5">Runs in dedicated window with multi-monitor cockpit support.</div>
+              <div className="text-xs font-bold text-white">Hospital Desk</div>
+              <div className="text-[11px] text-slate-400 mt-0.5">Clean workstation window for consultation and ward rounds.</div>
             </div>
 
             <div className="p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/60 text-left">
               <Smartphone className="w-5 h-5 text-cyan-400 mb-2" />
-              <div className="text-xs font-bold text-white">Mobile PWA</div>
-              <div className="text-[11px] text-slate-400 mt-0.5">Patient medicine alarms &amp; camera QR prescription import.</div>
+              <div className="text-xs font-bold text-white">Vitality-OS Mobile</div>
+              <div className="text-[11px] text-slate-400 mt-0.5">Vitality Care, MD, Nurse, and Flow on mobile.</div>
             </div>
 
             <div className="p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/60 text-left">
               <ShieldCheck className="w-5 h-5 text-indigo-400 mb-2" />
-              <div className="text-xs font-bold text-white">Offline Vault</div>
-              <div className="text-[11px] text-slate-400 mt-0.5">Instant IndexedDB local cache when internet drops.</div>
+              <div className="text-xs font-bold text-white">Saved Automatically</div>
+              <div className="text-[11px] text-slate-400 mt-0.5">Patient visits, orders, and bills stay safe across refreshes.</div>
             </div>
           </div>
 
@@ -100,7 +101,7 @@ export function PwaExtensionBanner({ isOpen, onClose }: PwaExtensionBannerProps)
               className="w-full sm:flex-1 py-3 px-5 rounded-xl bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-400 hover:to-cyan-400 text-slate-950 font-bold text-sm shadow-lg shadow-teal-500/25 flex items-center justify-center gap-2 transition-all"
             >
               <Download className="w-4 h-4" />
-              <span>{isInstalled ? 'App Installed (Running)' : 'Install as Browser App / PWA'}</span>
+              <span>{isInstalled ? 'App Installed' : 'Install App Shortcut'}</span>
             </button>
             <button
               onClick={onClose}
@@ -111,8 +112,8 @@ export function PwaExtensionBanner({ isOpen, onClose }: PwaExtensionBannerProps)
           </div>
 
           <div className="mt-4 pt-4 border-t border-slate-800 flex items-center justify-between text-xs text-slate-500">
-            <span>Compatible with Chrome, Edge, Safari, Firefox, Opera</span>
-            <span className="font-mono text-teal-400">DGHS FHIR Ready</span>
+            <span>Works on Chrome, Edge, Safari, and mobile browsers</span>
+            <span className="text-teal-400 font-semibold">Ready for clinical teams</span>
           </div>
         </div>
       </div>

@@ -3,6 +3,7 @@ import {
   X, Pill, Clock, CheckCircle2, AlertTriangle, ShieldCheck, 
   Bell, Volume2, Sparkles, Calendar, Smartphone, RefreshCw, Send
 } from 'lucide-react';
+import { showToast } from '../common/AppToast';
 
 interface SmartPillReminderModalProps {
   isOpen: boolean;
@@ -236,7 +237,7 @@ export function SmartPillReminderModal({
             <button
               onClick={() => {
                 setWhatsappSent(true);
-                alert('Test adherence digest dispatched to family caregiver via WhatsApp!');
+                showToast('Test adherence digest dispatched to family caregiver via WhatsApp!');
               }}
               disabled={whatsappSent}
               className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow flex items-center gap-1.5 transition"

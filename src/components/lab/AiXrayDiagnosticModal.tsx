@@ -3,6 +3,7 @@ import {
   X, Eye, Sparkles, FileText, CheckCircle2, AlertTriangle, 
   Layers, Upload, RefreshCw, ZoomIn, ShieldCheck, Download
 } from 'lucide-react';
+import { showToast } from '../common/AppToast';
 
 interface AiXrayDiagnosticModalProps {
   isOpen: boolean;
@@ -331,7 +332,7 @@ export function AiXrayDiagnosticModal({
               </div>
 
               <button
-                onClick={() => alert('PACS Imaging Diagnostic Report appended to patient digital EHR dossier!')}
+                onClick={() => showToast('PACS Imaging Diagnostic Report appended to patient digital EHR dossier!')}
                 className="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs shadow flex items-center justify-center gap-2 transition"
               >
                 <CheckCircle2 className="w-4 h-4" />

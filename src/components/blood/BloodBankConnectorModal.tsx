@@ -5,6 +5,7 @@ import {
   Map as MapIcon
 } from 'lucide-react';
 import { OpenStreetMapViewer, MapMarkerItem, MapCircleItem } from '../common/OpenStreetMapViewer';
+import { showToast } from '../common/AppToast';
 
 interface BloodBankConnectorModalProps {
   isOpen: boolean;
@@ -205,7 +206,7 @@ export function BloodBankConnectorModal({
           <button
             onClick={() => {
               setBroadcastSent(true);
-              alert(`STAT Emergency Blood Broadcast triggered for group ${selectedGroup}! SMS dispatched to 14 verified donors in 5km radius.`);
+              showToast(`STAT Emergency Blood Broadcast triggered for group ${selectedGroup}! SMS dispatched to 14 verified donors in 5km radius.`);
             }}
             disabled={broadcastSent}
             className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 text-white font-bold text-xs shadow flex items-center gap-1.5 transition"

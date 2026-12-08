@@ -66,8 +66,36 @@ export function extractJsonFromText(raw: string): string {
   return cleaned;
 }
 
-// Generic helper to query Gemini with local Vite proxy fallback (bypasses adblockers/CORS), direct REST, and SDK
+// Generic helper to query Gemini via local Vitality Core Backend (/api/ai/gemini), with proxy/SDK fallback
 export async function callGeminiRaw(prompt: string): Promise<string> {
+  // 1) Preferred: Local Vitality-OS Backend Proxy (reads .env server-side)
+  try {
+    let customKey: string | undefined;
+    try {
+      const stored = typeof localStorage !== 'undefined' ? localStorage.getItem(LOCAL_STORAGE_KEY) : null;
+      if (stored && stored.trim() && stored !== 'undefined' && stored !== 'null' && stored !== 'AIzaSy...') {
+        customKey = stored.trim();
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    const serverRes = await fetch('/api/ai/gemini', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt, apiKeyOverride: customKey })
+    });
+    if (serverRes.ok) {
+      const payload = await serverRes.json();
+      if (payload?.text) {
+        console.info(`[Valerian AI] Response via local backend (${payload.model || 'gemini'})`);
+        return payload.text;
+      }
+    }
+  } catch {
+    // Fall through to legacy Vite proxy / direct endpoints if backend isn't reachable
+  }
+
   const apiKey = getGeminiApiKey();
   if (!apiKey) throw new Error('No API key available');
 

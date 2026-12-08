@@ -30,8 +30,12 @@ if not exist node_modules (
 )
 
 echo.
-echo [INFO] Launching Vitality-OS at http://localhost:3000/ ...
-echo Your web browser will open automatically!
+echo [INFO] Starting Local SQLite Core Server (:4000) & Vitality-OS Portals (:3000) ...
+echo  - Hospital Launchpad: http://localhost:3000/
+echo  - Reception Sector:   http://localhost:3000/reception
+echo  - Doctor Sector:      http://localhost:3000/doctor
+echo  - Pharmacy Sector:    http://localhost:3000/pharmacy
+echo  - Patient App:        http://localhost:3000/patient-portal-app/index.html
 echo (Keep this window open while using the hospital portals)
 echo.
 call npm run dev -- --open

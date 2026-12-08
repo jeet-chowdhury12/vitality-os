@@ -5,7 +5,7 @@ import {
   Printer, DollarSign, Building2, AlertCircle, QrCode,
   Ambulance, FileText, BadgePercent, AlertTriangle, Key,
   Sparkles, Check, Activity, Bed, ChevronRight, Stethoscope,
-  Edit2, Trash2, ShieldCheck, Mail, Send
+  Edit2, Trash2, ShieldCheck, Mail, Send, Lock
 } from 'lucide-react';
 import { PatientRecord } from '../../data/patientsDatabase';
 import { 
@@ -13,8 +13,24 @@ import {
   DoctorDutySchedule, INITIAL_VISITOR_PASSES, 
   INITIAL_CASHIER_DEPOSITS, INITIAL_DOCTOR_SCHEDULES 
 } from '../../data/hospitalStore';
-import { printThermalSlip, printDepositVoucher } from '../../utils/printUtils';
+import { 
+  printThermalSlip, 
+  printDepositVoucher,
+  printDigitalPrescription
+} from '../../utils/printUtils';
 import { HospitalPaymentModal, PaymentItem } from '../common/HospitalPaymentModal';
+import { LabOrderItem, HospitalBed } from '../../data/hospitalStore';
+import { fetchPatientWithPrescriptions } from '../../services/hospitalApi';
+import BorderGlow from '../reactbits/BorderGlow';
+import Dock from '../reactbits/Dock';
+import { SectorAccessGate, SectorStaffProfile, useSectorAuth } from '../common/SectorAccessGate';
+import { showToast } from '../common/AppToast';
+
+const RECEPTION_STAFF: SectorStaffProfile[] = [
+  { id: 'rec-01', name: 'Shamim Ahmed', title: 'Lead Admissions & OPD Officer', station: 'Front Desk 01', badgeId: 'ADM-101', initials: 'SA', accent: 'from-cyan-500 to-teal-500' },
+  { id: 'rec-02', name: 'Rubina Akter', title: 'Senior Billing & Cashier Officer', station: 'Cashier Counter 02', badgeId: 'CSH-204', initials: 'RA', accent: 'from-emerald-500 to-teal-600' },
+  { id: 'rec-03', name: 'Tanvir Alam', title: 'Emergency Trauma Intake Coordinator', station: 'ER Bay Desk', badgeId: 'ER-09', initials: 'TA', accent: 'from-rose-500 to-amber-500' }
+];
 
 interface ReceptionistPortalProps {
   patients: PatientRecord[];
@@ -22,6 +38,13 @@ interface ReceptionistPortalProps {
   onNavigateToAssistant: () => void;
   onUpdatePatient?: (updated: PatientRecord) => void;
   onDeletePatient?: (mrin: string) => void;
+  labOrders?: LabOrderItem[];
+  beds?: HospitalBed[];
+  cashierDeposits?: CashierDepositSlip[];
+  visitorPasses?: VisitorGatePass[];
+  onAddCashierDeposit?: (deposit: CashierDepositSlip) => void;
+  onAddVisitorPass?: (pass: VisitorGatePass) => void;
+  initialTab?: 'registration' | 'cashier' | 'visitors' | 'doctors' | 'emergency';
 }
 
 export function ReceptionistPortal({
@@ -29,10 +52,24 @@ export function ReceptionistPortal({
   onRegisterPatient,
   onNavigateToAssistant,
   onUpdatePatient,
-  onDeletePatient
+  onDeletePatient,
+  labOrders = [],
+  beds = [],
+  cashierDeposits,
+  visitorPasses: propVisitorPasses,
+  onAddCashierDeposit,
+  onAddVisitorPass,
+  initialTab
 }: ReceptionistPortalProps) {
+  // Sector Authentication Gate
+  const { authenticated, activeStaffName, unlock, lock } = useSectorAuth('reception');
+
   // Navigation tabs within Receptionist Desk
-  const [activeTab, setActiveTab] = useState<'registration' | 'cashier' | 'visitors' | 'doctors' | 'emergency'>('registration');
+  const [activeTab, setActiveTab] = useState<'registration' | 'cashier' | 'visitors' | 'doctors' | 'emergency'>(initialTab || 'registration');
+
+  React.useEffect(() => {
+    if (initialTab) setActiveTab(initialTab);
+  }, [initialTab]);
 
   // Wizard 1 registration form state
   const [fullName, setFullName] = useState('');
@@ -64,16 +101,45 @@ export function ReceptionistPortal({
   // Search filter for existing patients (character-by-character)
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Cashier & Deposits State
-  const [deposits, setDeposits] = useState<CashierDepositSlip[]>(INITIAL_CASHIER_DEPOSITS);
+  // Cashier & Deposits State (synced with central backend when provided)
+  const [localDeposits, setLocalDeposits] = useState<CashierDepositSlip[]>(INITIAL_CASHIER_DEPOSITS);
+  const deposits = cashierDeposits ?? localDeposits;
   const [depositMrin, setDepositMrin] = useState(patients[0]?.mrin || 'HS-2026-00421');
   const [depositAmount, setDepositAmount] = useState('15000');
   const [depositPurpose, setDepositPurpose] = useState<CashierDepositSlip['purpose']>('IPD Admission Advance');
   const [depositPaymentMode, setDepositPaymentMode] = useState<CashierDepositSlip['paymentMode']>('bKash');
   const [depositSuccessReceipt, setDepositSuccessReceipt] = useState<CashierDepositSlip | null>(null);
 
-  // Visitor Passes State
-  const [visitorPasses, setVisitorPasses] = useState<VisitorGatePass[]>(INITIAL_VISITOR_PASSES);
+  // Visitor Passes State (synced with central backend when provided)
+  const [localVisitorPasses, setLocalVisitorPasses] = useState<VisitorGatePass[]>(INITIAL_VISITOR_PASSES);
+  const visitorPasses = propVisitorPasses ?? localVisitorPasses;
+
+  // Selected Patient Dossier & Active Prescription Viewer (Connected Search)
+  const [inspectedPatientMrin, setInspectedPatientMrin] = useState<string | null>(null);
+  const [rxHistory, setRxHistory] = useState<PatientRecord['activePrescription'][]>([]);
+  const [isLoadingRxHistory, setIsLoadingRxHistory] = useState(false);
+
+  const inspectedPatient = inspectedPatientMrin
+    ? patients.find(p => p.mrin === inspectedPatientMrin) || null
+    : null;
+
+  React.useEffect(() => {
+    if (!inspectedPatientMrin) {
+      setRxHistory([]);
+      return;
+    }
+    let cancelled = false;
+    setIsLoadingRxHistory(true);
+    fetchPatientWithPrescriptions(inspectedPatientMrin).then(res => {
+      if (!cancelled) {
+        if (res?.prescriptionHistory) setRxHistory(res.prescriptionHistory);
+        setIsLoadingRxHistory(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [inspectedPatientMrin, inspectedPatient?.activePrescription?.prescriptionId, inspectedPatient?.activePrescription?.medicines?.length]);
   const [newVisitorName, setNewVisitorName] = useState('');
   const [newVisitorPhone, setNewVisitorPhone] = useState('');
   const [visitorPatientMrin, setVisitorPatientMrin] = useState(patients[0]?.mrin || 'HS-2026-00421');
@@ -132,7 +198,7 @@ export function ReceptionistPortal({
   const handleRegister = (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName || !phone || !age) {
-      alert('Please fill out patient name, phone number, and age.');
+      showToast('Please fill out patient name, phone number, and age.');
       return;
     }
 
@@ -253,7 +319,11 @@ export function ReceptionistPortal({
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       balanceDueBDT: 0
     };
-    setDeposits(prev => [newReceipt, ...prev]);
+    if (onAddCashierDeposit) {
+      onAddCashierDeposit(newReceipt);
+    } else {
+      setLocalDeposits(prev => [newReceipt, ...prev]);
+    }
     setDepositSuccessReceipt(newReceipt);
   };
 
@@ -261,7 +331,7 @@ export function ReceptionistPortal({
   const handleIssueVisitorPass = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newVisitorName || !newVisitorPhone) {
-      alert('Please fill out visitor name and phone number.');
+      showToast('Please fill out visitor name and phone number.');
       return;
     }
     const targetPatient = patients.find(p => p.mrin === visitorPatientMrin) || patients[0];
@@ -278,7 +348,11 @@ export function ReceptionistPortal({
       issuedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       status: 'active'
     };
-    setVisitorPasses(prev => [newPass, ...prev]);
+    if (onAddVisitorPass) {
+      onAddVisitorPass(newPass);
+    } else {
+      setLocalVisitorPasses(prev => [newPass, ...prev]);
+    }
     setNewVisitorBadge(newPass);
     setNewVisitorName('');
     setNewVisitorPhone('');
@@ -362,7 +436,7 @@ export function ReceptionistPortal({
     };
 
     onRegisterPatient(emergencyPatient, emergencyDossier);
-    alert(`🚨 CODE RED DISPATCHED: Patient assigned to ${ambulanceBayAllocated} with priority token ${tokenNumber}.`);
+    showToast(`🚨 CODE RED DISPATCHED: Patient assigned to ${ambulanceBayAllocated} with priority token ${tokenNumber}.`);
     setAmbulancePatientName('');
   };
 
@@ -396,38 +470,78 @@ export function ReceptionistPortal({
         p.bloodGroup.toLowerCase().includes(q)
       );
 
-  return (
-    <div className="min-h-screen bg-[#F4F8FA] text-slate-800 p-4 md:p-8 transition-colors">
-      {/* App Header */}
-      <div className="max-w-7xl mx-auto mb-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[#173B57] text-white">
-                App 1 • Front Office &amp; Cashier
-              </span>
-              <span className="text-xs font-semibold text-[#299DAB]">
-                Vitality-OS Reception Center
-              </span>
-            </div>
-            <h1 className="text-2xl md:text-3xl font-extrabold text-[#173B57]">
-              Patient Registration &amp; Hospital Front Desk
-            </h1>
-            <p className="text-sm text-slate-500 mt-1">
-              Complete front-office suite: Patient intake, thermal slips, advance cashier deposits, visitor passes, OPD chamber schedules, and ambulance bay triage.
-            </p>
-          </div>
+  if (!authenticated) {
+    return (
+      <SectorAccessGate
+        sectorKey="reception"
+        sectorBadge="Vitality-OS • Front Desk & Billing"
+        sectorTitle="Front Desk, Admissions, Billing & PRM"
+        sectorSubtitle="Manage patient registration, admission & discharge, billing and refunds, and outpatient follow-ups."
+        hueShift={185}
+        glowColor="185 80 48"
+        icon={<UserPlus className="w-6 h-6" />}
+        staffProfiles={RECEPTION_STAFF}
+        kpis={[
+          { label: 'Registered Patients', value: patients.length, sub: 'Patient records' },
+          { label: 'Billing Receipts', value: deposits.length, sub: 'Cleared today' },
+          { label: 'Visitor Passes', value: visitorPasses.length, sub: 'Active passes' },
+          { label: 'OPD Clinics', value: doctorSchedules.length, sub: 'Open today' }
+        ]}
+        shortcuts={[
+          { id: 'registration', label: 'Patient Intake & Record Search', badge: 'ADT' },
+          { id: 'cashier', label: 'Billing, Advances & Refunds', badge: 'Billing' },
+          { id: 'visitors', label: 'Visitor Gate Passes', badge: 'Security' },
+          { id: 'emergency', label: 'Emergency Intake Bay', badge: 'Urgent' }
+        ]}
+        onUnlock={(staff, tab) => {
+          unlock(staff.name);
+          if (tab) setActiveTab(tab as any);
+        }}
+      />
+    );
+  }
 
-          <div className="flex items-center gap-3">
-            <button
-              onClick={onNavigateToAssistant}
-              className="px-4 py-2.5 bg-[#299DAB] hover:bg-[#238b97] text-white font-bold text-sm rounded-xl shadow-md shadow-[#299DAB]/20 flex items-center gap-2 transition-all"
-            >
-              <span>Go to Assistant Triage</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+  return (
+    <div className="min-h-screen bg-[#F4F8FA] text-slate-800 p-4 md:p-8 pb-28 transition-colors">
+      {/* Sleek React Bits Station Header */}
+      <div className="max-w-7xl mx-auto mb-6">
+        <BorderGlow backgroundColor="#0b1120" glowColor="185 80 48" borderRadius={20} glowIntensity={0.6} className="p-4 sm:p-5 text-slate-100">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-cyan-500 to-teal-500 text-slate-950 font-black text-sm flex items-center justify-center shadow-lg">
+                <UserPlus className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                    Front Desk &amp; Billing • {activeStaffName || 'Shamim Ahmed'}
+                  </span>
+                </div>
+                <h1 className="text-xl sm:text-2xl font-black text-white mt-0.5">
+                  Patient Registration, ADT &amp; Billing Desk
+                </h1>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                onClick={onNavigateToAssistant}
+                className="px-4 py-2 bg-[#299DAB] hover:bg-[#238b97] text-white font-bold text-xs rounded-xl shadow flex items-center gap-1.5 transition"
+              >
+                <span>Go to Triage</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={lock}
+                className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-rose-950/70 border border-slate-700 text-slate-300 hover:text-rose-300 text-xs font-bold flex items-center gap-1.5 transition"
+              >
+                <Lock className="w-3.5 h-3.5" />
+                <span>Lock Desk</span>
+              </button>
+            </div>
           </div>
-        </div>
+        </BorderGlow>
 
         {/* 5 Modular Front-Office Sub-Tabs */}
         <div className="flex items-center gap-2 mt-4 overflow-x-auto pb-2 border-b border-slate-200">
@@ -752,57 +866,230 @@ export function ReceptionistPortal({
                   />
                 </div>
 
-                <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                  {filteredPatients.slice(0, 10).map(patient => (
-                    <div
-                      key={patient.mrin}
-                      className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition border border-slate-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                    >
-                      <div>
-                        <div className="text-xs font-bold text-slate-800 flex items-center gap-2">
-                          <span>{patient.fullName}</span>
-                          <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-teal-100 text-teal-800 font-mono">
-                            {patient.bloodGroup}
-                          </span>
+                <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
+                  {filteredPatients.slice(0, 15).map(patient => {
+                    const rxCount = patient.activePrescription?.medicines?.length || 0;
+                    const isSelected = inspectedPatientMrin === patient.mrin;
+                    return (
+                      <div
+                        key={patient.mrin}
+                        onClick={() => setInspectedPatientMrin(isSelected ? null : patient.mrin)}
+                        className={`p-3 rounded-xl transition border cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+                          isSelected
+                            ? 'bg-teal-50/80 border-[#299DAB] ring-2 ring-[#299DAB]/20'
+                            : 'bg-slate-50 hover:bg-slate-100 border-slate-200/60'
+                        }`}
+                      >
+                        <div>
+                          <div className="text-xs font-bold text-slate-800 flex items-center gap-2 flex-wrap">
+                            <span>{patient.fullName}</span>
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-teal-100 text-teal-800 font-mono">
+                              {patient.bloodGroup}
+                            </span>
+                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded font-mono ${
+                              rxCount > 0
+                                ? 'bg-indigo-100 text-indigo-800 border border-indigo-200'
+                                : 'bg-slate-200 text-slate-600'
+                            }`}>
+                              {rxCount > 0 ? `Rx: ${rxCount} Meds` : 'No Active Rx'}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-slate-500 font-mono mt-0.5">
+                            {patient.mrin} • {patient.phone} • {patient.age}y ({patient.gender})
+                          </div>
+                          {patient.activePrescription?.diagnosis && (
+                            <div className="text-[11px] text-slate-600 mt-0.5 truncate max-w-md">
+                              Dx: <strong>{patient.activePrescription.diagnosis}</strong> • {patient.activePrescription.doctorName}
+                            </div>
+                          )}
                         </div>
-                        <div className="text-[11px] text-slate-500 font-mono mt-0.5">
-                          {patient.mrin} • {patient.phone} • {patient.age}y ({patient.gender})
+
+                        {/* Action Buttons: View Dossier & Rx, Pay, Edit, Delete */}
+                        <div className="flex items-center gap-1.5 self-end sm:self-center" onClick={e => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            onClick={() => setInspectedPatientMrin(isSelected ? null : patient.mrin)}
+                            className={`px-2.5 py-1 rounded-lg font-bold text-[10px] flex items-center gap-1 shadow-sm transition ${
+                              isSelected
+                                ? 'bg-[#173B57] text-white'
+                                : 'bg-indigo-600 hover:bg-indigo-500 text-white'
+                            }`}
+                            title="Inspect Patient History & Live Doctor Prescription"
+                          >
+                            <FileText className="w-3 h-3" />
+                            <span>{isSelected ? 'Hide Rx' : 'History & Rx'}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleOpenPayment(patient, 1200)}
+                            className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[10px] flex items-center gap-1 shadow-sm transition"
+                            title="Open RFID / bKash / Cash Payment Gateway"
+                          >
+                            <CreditCard className="w-3 h-3" />
+                            <span>Pay Fee</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditModal(patient)}
+                            className="p-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 transition"
+                            title="Edit Patient Details"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setDeleteConfirmMrin(patient.mrin)}
+                            className="p-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 transition"
+                            title="Delete Patient Record"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
                         </div>
                       </div>
+                    );
+                  })}
+                </div>
 
-                      {/* Action Buttons: Pay, Edit, Delete */}
-                      <div className="flex items-center gap-1.5 self-end sm:self-center">
+                {/* Connected Patient Clinical History & Live Doctor Prescription Inspector */}
+                {inspectedPatient && (
+                  <div className="mt-4 p-4 rounded-2xl bg-[#173B57]/5 border-2 border-[#299DAB]/40 space-y-4 animate-in fade-in duration-200">
+                    <div className="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-slate-200">
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold uppercase tracking-wider">
+                            Connected Live EHR
+                          </span>
+                          <h4 className="text-sm font-extrabold text-[#173B57]">
+                            {inspectedPatient.fullName} ({inspectedPatient.mrin})
+                          </h4>
+                        </div>
+                        <p className="text-[11px] text-slate-600 mt-1">
+                          Age {inspectedPatient.age}y ({inspectedPatient.gender}) • Blood: <strong>{inspectedPatient.bloodGroup}</strong> • Phone: {inspectedPatient.phone}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => handleOpenPayment(patient, 1200)}
-                          className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[10px] flex items-center gap-1 shadow-sm transition"
-                          title="Open RFID / bKash / Cash Payment Gateway"
+                          onClick={() => printDigitalPrescription(inspectedPatient)}
+                          className="px-3 py-1.5 rounded-xl bg-[#173B57] hover:bg-[#132f46] text-white text-[11px] font-bold flex items-center gap-1.5 shadow-sm transition"
                         >
-                          <CreditCard className="w-3 h-3" />
-                          <span>Pay Fee</span>
+                          <Printer className="w-3.5 h-3.5" />
+                          <span>Print Doctor Rx</span>
                         </button>
-
                         <button
                           type="button"
-                          onClick={() => handleOpenEditModal(patient)}
-                          className="p-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 transition"
-                          title="Edit Patient Details"
+                          onClick={() => setInspectedPatientMrin(null)}
+                          className="px-2.5 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-600 text-[11px] font-bold hover:bg-slate-100"
                         >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setDeleteConfirmMrin(patient.mrin)}
-                          className="p-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 transition"
-                          title="Delete Patient Record"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          Close
                         </button>
                       </div>
                     </div>
-                  ))}
-                </div>
+
+                    {/* Vitals + Allergies + Clinical History */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                      <div className="p-3 rounded-xl bg-white border border-slate-200">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Latest Vitals</span>
+                        <div className="space-y-1 text-[11px] text-slate-700 font-mono">
+                          <div>BP: <strong>{inspectedPatient.vitals.bloodPressure}</strong></div>
+                          <div>HR: <strong>{inspectedPatient.vitals.heartRate} bpm</strong> • SpO2: <strong>{inspectedPatient.vitals.spO2}%</strong></div>
+                          <div>Temp: <strong>{inspectedPatient.vitals.temperature}</strong></div>
+                        </div>
+                      </div>
+
+                      <div className="p-3 rounded-xl bg-white border border-slate-200">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Medical History &amp; Complaints</span>
+                        <div className="text-[11px] text-slate-700 space-y-1">
+                          <div><strong>History:</strong> {inspectedPatient.pastMedicalHistory.join(', ') || 'None logged'}</div>
+                          <div><strong>Complaints:</strong> {inspectedPatient.chiefComplaints.join(', ') || 'None logged'}</div>
+                        </div>
+                      </div>
+
+                      <div className="p-3 rounded-xl bg-white border border-rose-200">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-rose-500 block mb-1">Allergies &amp; Ward / Lab</span>
+                        <div className="text-[11px] space-y-1">
+                          <div className="text-rose-700 font-bold">
+                            Allergies: {inspectedPatient.knownDrugAllergies.join(', ') || 'None documented'}
+                          </div>
+                          {(() => {
+                            const activeBed = beds.find(b => b.patientMrin === inspectedPatient.mrin && b.status === 'occupied');
+                            const patientLabs = labOrders.filter(o => o.patientMrin === inspectedPatient.mrin);
+                            return (
+                              <>
+                                <div className="text-slate-600">
+                                  Ward Bed: <strong>{activeBed ? `${activeBed.wardName} (${activeBed.bedNumber})` : 'OPD / Not Admitted'}</strong>
+                                </div>
+                                <div className="text-slate-600">
+                                  Lab Orders: <strong>{patientLabs.length}</strong> ({patientLabs.filter(l => l.status === 'verified').length} verified)
+                                </div>
+                              </>
+                            );
+                          })()}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Active Doctor Prescription Block */}
+                    <div className="p-3.5 rounded-xl bg-white border border-indigo-200 shadow-sm space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 block">
+                            Active Doctor Prescription ({inspectedPatient.activePrescription.prescriptionId})
+                          </span>
+                          <div className="text-xs font-extrabold text-slate-900">
+                            Diagnosis: {inspectedPatient.activePrescription.diagnosis}
+                          </div>
+                          <div className="text-[11px] text-slate-500">
+                            Prescribed by <strong>{inspectedPatient.activePrescription.doctorName}</strong> ({inspectedPatient.activePrescription.licenseNumber}) • {inspectedPatient.activePrescription.prescribedDate}
+                          </div>
+                        </div>
+                        <span className="text-[10px] font-mono font-bold px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200">
+                          {inspectedPatient.activePrescription.medicines.length} Prescribed Meds
+                        </span>
+                      </div>
+
+                      {inspectedPatient.activePrescription.medicines.length > 0 ? (
+                        <div className="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden">
+                          {inspectedPatient.activePrescription.medicines.map((m) => (
+                            <div key={m.id} className="p-2.5 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
+                              <div>
+                                <span className="font-bold text-slate-800">{m.medicineName}</span>{' '}
+                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-teal-100 text-teal-800 font-semibold">{m.form}</span>
+                                <div className="text-[11px] text-slate-600">
+                                  {m.dosage} • {m.timing} ({m.exactTime}) • {m.foodRelation.replace(/_/g, ' ')}
+                                </div>
+                              </div>
+                              <div className="text-[11px] font-mono font-bold text-slate-700 sm:text-right">
+                                {m.durationDays} Days
+                                {m.takenToday && <span className="block text-[10px] text-emerald-600">Taken Today ({m.takenTime})</span>}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="p-3 rounded-xl bg-slate-50 text-xs text-slate-500 italic">
+                          No medicines prescribed yet — waiting on Doctor Chamber update.
+                        </div>
+                      )}
+
+                      {inspectedPatient.activePrescription.clinicalAdvice?.length > 0 && (
+                        <div className="text-[11px] text-slate-600 pt-1">
+                          <strong>Doctor Advice:</strong> {inspectedPatient.activePrescription.clinicalAdvice.join(' • ')}
+                        </div>
+                      )}
+
+                      {!isLoadingRxHistory && rxHistory.length > 1 && (
+                        <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-500">
+                          <strong>Backend Revision Log:</strong> {rxHistory.length} saved prescription snapshots in SQLite DB.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -1405,6 +1692,22 @@ export function ReceptionistPortal({
           </div>
         </div>
       )}
+
+      <Dock
+        style={{ position: 'fixed', bottom: 14, left: 'calc(50% + 32px)' }}
+        baseItemSize={42}
+        magnification={58}
+        panelHeight={54}
+        items={[
+          { icon: <UserPlus className="w-5 h-5 text-cyan-400" />, label: 'Intake & Rx Search', active: activeTab === 'registration', badge: patients.length, onClick: () => setActiveTab('registration') },
+          { icon: <DollarSign className="w-5 h-5 text-emerald-400" />, label: 'Cashier Deposits', active: activeTab === 'cashier', badge: deposits.length, onClick: () => setActiveTab('cashier') },
+          { icon: <Ticket className="w-5 h-5 text-sky-400" />, label: 'Visitor Passes', active: activeTab === 'visitors', onClick: () => setActiveTab('visitors') },
+          { icon: <Stethoscope className="w-5 h-5 text-indigo-400" />, label: 'Doctor Roster', active: activeTab === 'doctors', onClick: () => setActiveTab('doctors') },
+          { icon: <Ambulance className="w-5 h-5 text-rose-400" />, label: 'ER Ambulance Bay', active: activeTab === 'emergency', onClick: () => setActiveTab('emergency') },
+          { separator: true },
+          { icon: <Lock className="w-5 h-5 text-rose-300" />, label: 'Lock Desk', onClick: lock }
+        ]}
+      />
     </div>
   );
 }

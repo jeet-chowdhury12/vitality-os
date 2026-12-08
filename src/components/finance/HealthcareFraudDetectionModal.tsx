@@ -3,6 +3,7 @@ import {
   X, ShieldAlert, DollarSign, AlertTriangle, CheckCircle2, 
   FileText, TrendingUp, Sparkles, Filter, Lock, Eye
 } from 'lucide-react';
+import { showToast } from '../common/AppToast';
 
 interface HealthcareFraudDetectionModalProps {
   isOpen: boolean;
@@ -79,7 +80,7 @@ export function HealthcareFraudDetectionModal({
 
   const handleFreezeClaim = (id: string) => {
     setClaims(prev => prev.map(c => c.id === id ? { ...c, status: 'FROZEN' } : c));
-    alert(`Claim #${selectedClaim.claimNumber} has been FROZEN! Dispatched to Insurance Anti-Fraud Special Investigation Unit (SIU).`);
+    showToast(`Claim #${selectedClaim.claimNumber} has been FROZEN! Dispatched to Insurance Anti-Fraud Special Investigation Unit (SIU).`);
   };
 
   const handleClearClaim = (id: string) => {

@@ -65,15 +65,15 @@ export class ErrorBoundary extends Component<Props, State> {
                 <ShieldAlert className="w-6 h-6 text-amber-400" />
               </div>
               <div>
-                <span className="text-[10px] font-mono font-bold tracking-widest uppercase text-amber-400">
-                  Vitality-OS Resilient Kernel
+                <span className="text-[10px] font-bold tracking-wider uppercase text-amber-400">
+                  Recovery Mode
                 </span>
-                <h1 className="text-xl font-black text-white">Clinical Telemetry Safeguard Activated</h1>
+                <h1 className="text-xl font-black text-white">Something interrupted this screen</h1>
               </div>
             </div>
 
             <p className="text-xs text-slate-300 leading-relaxed mb-4">
-              An unexpected render anomaly occurred in the UI presentation tier. All clinical records, triage dossiers, and active prescriptions remain intact in secure local cache.
+              Your patient records, triage notes, and prescriptions are safely saved. Reload this view to pick up right where you left off.
             </p>
 
             {this.state.error && (
