@@ -47,7 +47,7 @@ export function AppSidebar({
       label: 'Vitality-OS Hub',
       sub: 'Clinical, Operational & Mobile',
       icon: LayoutGrid,
-      accentColor: '#168C86',
+      accentColor: '#0d9488',
       badge: 'Home'
     },
     {
@@ -55,7 +55,7 @@ export function AppSidebar({
       label: 'Front Desk & Billing',
       sub: 'Admissions (ADT), Billing & PRM',
       icon: UserPlus,
-      accentColor: '#299DAB',
+      accentColor: '#0284c7',
       badge: 'Operations'
     },
     {
@@ -63,7 +63,7 @@ export function AppSidebar({
       label: 'Vitality Nurse',
       sub: 'Nursing Assistant, Triage & Vitals',
       icon: ClipboardList,
-      accentColor: '#35B69A',
+      accentColor: '#0891b2',
       badge: 'Mobile'
     },
     {
@@ -71,7 +71,7 @@ export function AppSidebar({
       label: 'Vitality MD',
       sub: 'Doctor EMR & Prescriptions',
       icon: Stethoscope,
-      accentColor: '#697FE5',
+      accentColor: '#4f46e5',
       badge: 'Mobile'
     },
     {
@@ -79,7 +79,7 @@ export function AppSidebar({
       label: 'Diagnostics & Blood Bank',
       sub: 'Lab (LIS), Radiology (RIS) & Blood Bank',
       icon: FlaskConical,
-      accentColor: '#8B75D7',
+      accentColor: '#7c3aed',
       badge: 'Clinical'
     },
     {
@@ -87,7 +87,7 @@ export function AppSidebar({
       label: 'Vitality Care',
       sub: 'Patient App & Health Records',
       icon: Smartphone,
-      accentColor: '#10B981',
+      accentColor: '#059669',
       badge: 'Mobile'
     },
     {
@@ -95,7 +95,7 @@ export function AppSidebar({
       label: 'Vitality Flow',
       sub: 'Beds, Operation Theatre & Incidents',
       icon: Activity,
-      accentColor: '#E0A84C',
+      accentColor: '#b45309',
       badge: 'Mobile'
     },
     {
@@ -103,7 +103,7 @@ export function AppSidebar({
       label: 'Pharmacy & Supply',
       sub: 'Dispensing, Inventory & Procurement',
       icon: Pill,
-      accentColor: '#059669',
+      accentColor: '#15803d',
       badge: 'Operations'
     },
     {
@@ -111,13 +111,13 @@ export function AppSidebar({
       label: 'Patient Records (EMR)',
       sub: 'Medical Histories & Clinic Directory',
       icon: Database,
-      accentColor: '#38BDF8',
+      accentColor: '#0369a1',
       badge: 'EMR'
     }
   ];
 
   return (
-    <aside className="fixed left-0 top-0 bottom-0 w-16 bg-[#0f172a]/95 backdrop-blur-xl border-r border-slate-800/80 z-40 flex flex-col items-center py-4 justify-between transition-all duration-300">
+    <aside className="hidden md:flex fixed left-0 top-0 bottom-0 w-16 bg-[#0f172a]/95 backdrop-blur-xl border-r border-slate-800/80 z-40 flex-col items-center py-4 justify-between transition-all duration-300">
       {/* Top Logo Mark */}
       <div className="flex flex-col items-center space-y-4">
         <button 
@@ -145,9 +145,9 @@ export function AppSidebar({
             >
               <button
                 onClick={() => onSelectRole(item.id)}
-                className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all duration-200 relative ${
+                className={`w-11 h-11 rounded-xl flex items-center justify-center transition-colors duration-200 relative ${
                   isActive 
-                    ? 'text-white shadow-md' 
+                    ? 'vt-active-rail text-white shadow-md' 
                     : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70'
                 }`}
                 style={{

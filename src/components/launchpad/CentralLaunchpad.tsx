@@ -327,45 +327,50 @@ export function CentralLaunchpad({
   const activeSegmentObj = segments.find(s => s.id === selectedSegment) || segments[0];
 
   return (
-    <div className="min-h-screen bg-[#F7F9F8] text-slate-900 p-4 md:p-8 pb-20">
-      <div className="max-w-7xl mx-auto space-y-10">
-        {/* Hero */}
-        <section className="rounded-3xl bg-gradient-to-br from-[#102A3A] via-[#154259] to-[#137974] text-white p-7 md:p-11 shadow-xl relative overflow-hidden">
-          <div className="max-w-3xl space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-extrabold tracking-wide text-teal-200">
-              Vitality-OS
+    <div className="min-h-screen bg-[#F7F9F8] text-slate-900 p-4 md:p-8 pb-14">
+      <div className="max-w-7xl mx-auto space-y-8">
+        {/* Clean Clinical Hero */}
+        <section className="rounded-3xl bg-gradient-to-br from-[#102A3A] via-[#154259] to-[#137974] text-white p-6 md:p-9 shadow-lg relative overflow-hidden">
+          <div className="max-w-3xl space-y-3.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-extrabold tracking-wide text-teal-200">
+                Vitality-OS
+              </span>
+              <span className="text-xs text-teal-100/80 font-medium">
+                13 Linked Patients • 6 Smart Ward Beds • Instant Cross-Portal Sync
+              </span>
             </div>
-            <h1 className="text-3xl md:text-5xl font-black tracking-tight leading-tight">
-              Healthcare tech powered by artificial intelligence (AI), to make care delivery faster, safer, and better.
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight leading-tight">
+              Connected Hospital &amp; Patient Care, Simplified.
             </h1>
-            <p className="text-sm md:text-base text-slate-200 leading-relaxed max-w-2xl">
-              Connected workflows built around real clinical, operational, and mobile teams — from hospitals and clinics to laboratories and pharmacies.
+            <p className="text-sm text-slate-200 leading-relaxed max-w-2xl">
+              Seamless workflows linking patient mobile care, nursing triage, doctors, diagnostics, pharmacy, and hospital operations.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-2.5 pt-2">
               <button
                 onClick={() => launch('doctor')}
-                className="px-5 py-3 rounded-2xl bg-white text-slate-900 font-extrabold text-xs shadow-md hover:bg-slate-100 flex items-center gap-2 transition"
+                className="px-4 py-2.5 rounded-xl bg-white text-slate-900 font-extrabold text-xs shadow-sm hover:bg-slate-100 flex items-center gap-2 transition"
               >
                 <Stethoscope className="w-4 h-4 text-teal-700" />
-                <span>Open Vitality MD (Doctor App)</span>
+                <span>Open Vitality MD</span>
               </button>
               <a
                 href="/patient-portal-app/index.html"
                 target="_blank"
                 rel="noreferrer"
-                className="px-5 py-3 rounded-2xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-300/40 text-white font-bold text-xs flex items-center gap-2 transition"
+                className="px-4 py-2.5 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-300/40 text-white font-bold text-xs flex items-center gap-2 transition"
               >
                 <Smartphone className="w-4 h-4 text-teal-200" />
-                <span>Open Vitality Care (Patient App)</span>
+                <span>Open Vitality Care</span>
                 <ExternalLink className="w-3.5 h-3.5 opacity-80" />
               </a>
               <button
-                onClick={onOpenPwaModal}
-                className="px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-semibold text-xs flex items-center gap-2 transition"
+                onClick={() => launch('assistant')}
+                className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-bold text-xs flex items-center gap-2 transition"
               >
-                <Download className="w-4 h-4" />
-                <span>Install App</span>
+                <HeartPulse className="w-4 h-4 text-emerald-300" />
+                <span>Open Nurse Ward</span>
               </button>
             </div>
           </div>
@@ -373,11 +378,9 @@ export function CentralLaunchpad({
 
         {/* Care Settings: Hospitals, Clinics, Laboratories, Pharmacy */}
         <section className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-            <div>
-              <h2 className="text-2xl font-black text-slate-900">Built for every care setting</h2>
-              <p className="text-sm text-slate-500">Choose your setting to open its dedicated tools right away.</p>
-            </div>
+          <div>
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900">Care Settings</h2>
+            <p className="text-xs sm:text-sm text-slate-500">Pick a department workflow to jump straight in.</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -388,24 +391,17 @@ export function CentralLaunchpad({
                 <div
                   key={seg.id}
                   onClick={() => setSelectedSegment(seg.id)}
-                  className={`rounded-3xl p-5 border transition-all cursor-pointer flex flex-col justify-between ${
+                  className={`rounded-2xl p-5 border transition-all cursor-pointer flex flex-col justify-between ${
                     isSelected
-                      ? 'bg-white border-teal-500 shadow-lg ring-1 ring-teal-500/20'
-                      : 'bg-white/90 border-slate-200 hover:border-slate-300 shadow-sm'
+                      ? 'bg-white border-teal-500 shadow-md ring-1 ring-teal-500/20'
+                      : 'bg-white/95 border-slate-200 hover:border-slate-300 shadow-sm'
                   }`}
                 >
                   <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <div className={`w-10 h-10 rounded-2xl bg-gradient-to-br ${seg.accent} text-white flex items-center justify-center shadow`}>
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      {isSelected && (
-                        <span className="text-[11px] font-bold text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-full border border-teal-200">
-                          Selected
-                        </span>
-                      )}
+                    <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${seg.accent} text-white flex items-center justify-center shadow-sm mb-3`}>
+                      <Icon className="w-5 h-5" />
                     </div>
-                    <h3 className="text-lg font-extrabold text-slate-900 mb-1.5">{seg.title}</h3>
+                    <h3 className="text-base font-extrabold text-slate-900 mb-1">{seg.title}</h3>
                     <p className="text-xs text-slate-600 leading-relaxed mb-4">{seg.description}</p>
                   </div>
 
@@ -427,25 +423,6 @@ export function CentralLaunchpad({
                 </div>
               );
             })}
-          </div>
-
-          {/* Active Setting Strip */}
-          <div className="rounded-2xl bg-white border border-slate-200 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
-            <div className="text-xs text-slate-700">
-              <strong className="text-slate-900">{activeSegmentObj.title}:</strong> {activeSegmentObj.description}
-            </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              {activeSegmentObj.modules.map(m => (
-                <button
-                  key={m.label}
-                  onClick={m.action}
-                  className="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-1.5 transition"
-                >
-                  <span>{m.label}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              ))}
-            </div>
           </div>
         </section>
 
@@ -562,43 +539,8 @@ export function CentralLaunchpad({
             })}
           </div>
 
-          {/* Pillar Cross-Links matching requested navigation flow */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <div className="flex flex-wrap items-center gap-2">
-              {onOpenAiScheduler && (
-                <button
-                  onClick={onOpenAiScheduler}
-                  className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-teal-400 text-xs font-bold text-slate-700 transition"
-                >
-                  Appointment Scheduler
-                </button>
-              )}
-              {onOpenVirtualConsultation && (
-                <button
-                  onClick={onOpenVirtualConsultation}
-                  className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-teal-400 text-xs font-bold text-slate-700 transition"
-                >
-                  Video Consultation
-                </button>
-              )}
-              {onOpenAmbulanceRoute && (
-                <button
-                  onClick={onOpenAmbulanceRoute}
-                  className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-rose-400 text-xs font-bold text-slate-700 transition"
-                >
-                  Ambulance Dispatch
-                </button>
-              )}
-              {onOpenCodeBlue && (
-                <button
-                  onClick={onOpenCodeBlue}
-                  className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-rose-400 text-xs font-bold text-rose-700 transition"
-                >
-                  CPR Guide
-                </button>
-              )}
-            </div>
-
+          {/* Clean Pillar Switch Link */}
+          <div className="flex justify-end pt-1">
             {activePillar === 'clinical' && (
               <button
                 onClick={() => {

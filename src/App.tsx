@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef, Suspense } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, Suspense } from 'react';
+import { flushSync } from 'react-dom';
 import {
   ShieldCheck, Heart, Smartphone, ExternalLink, Database
 } from 'lucide-react';
@@ -18,14 +19,44 @@ const lazyNamed = <T extends React.ComponentType<any>>(
   exportName: string
 ) => React.lazy(() => loader().then(m => ({ default: m[exportName] as T })));
 
-const ReceptionistPortal = lazyNamed(() => import('./components/receptionist/ReceptionistPortal'), 'ReceptionistPortal');
-const AssistantPortal = lazyNamed(() => import('./components/assistant/AssistantPortal'), 'AssistantPortal');
-const DoctorPortal = lazyNamed(() => import('./components/doctor/DoctorPortal'), 'DoctorPortal');
-const DiagnosticLabPortal = lazyNamed(() => import('./components/lab/DiagnosticLabPortal'), 'DiagnosticLabPortal');
-const PatientPortal = lazyNamed(() => import('./components/patient/PatientPortal'), 'PatientPortal');
-const MaintenancePortal = lazyNamed(() => import('./components/maintenance/MaintenancePortal'), 'MaintenancePortal');
-const CentralHubSystem = lazyNamed(() => import('./components/central/CentralHubSystem'), 'CentralHubSystem');
-const PharmacyPortal = lazyNamed(() => import('./components/pharmacy/PharmacyPortal'), 'PharmacyPortal');
+const loadReceptionistPortal = () => import('./components/receptionist/ReceptionistPortal');
+const loadAssistantPortal = () => import('./components/assistant/AssistantPortal');
+const loadDoctorPortal = () => import('./components/doctor/DoctorPortal');
+const loadDiagnosticLabPortal = () => import('./components/lab/DiagnosticLabPortal');
+const loadPatientPortal = () => import('./components/patient/PatientPortal');
+const loadMaintenancePortal = () => import('./components/maintenance/MaintenancePortal');
+const loadCentralHubSystem = () => import('./components/central/CentralHubSystem');
+const loadPharmacyPortal = () => import('./components/pharmacy/PharmacyPortal');
+
+const ROLE_LOADERS: Partial<Record<AppRoleId, () => Promise<any>>> = {
+  receptionist: loadReceptionistPortal,
+  assistant: loadAssistantPortal,
+  doctor: loadDoctorPortal,
+  lab: loadDiagnosticLabPortal,
+  patient: loadPatientPortal,
+  maintenance: loadMaintenancePortal,
+  central_hub: loadCentralHubSystem,
+  pharmacy: loadPharmacyPortal
+};
+
+const loadedRoleChunks = new Set<AppRoleId>(['launchpad']);
+
+function preloadRoleChunk(role: AppRoleId): Promise<void> {
+  const loader = ROLE_LOADERS[role];
+  if (!loader || loadedRoleChunks.has(role)) return Promise.resolve();
+  return loader().then(() => {
+    loadedRoleChunks.add(role);
+  });
+}
+
+const ReceptionistPortal = lazyNamed(loadReceptionistPortal, 'ReceptionistPortal');
+const AssistantPortal = lazyNamed(loadAssistantPortal, 'AssistantPortal');
+const DoctorPortal = lazyNamed(loadDoctorPortal, 'DoctorPortal');
+const DiagnosticLabPortal = lazyNamed(loadDiagnosticLabPortal, 'DiagnosticLabPortal');
+const PatientPortal = lazyNamed(loadPatientPortal, 'PatientPortal');
+const MaintenancePortal = lazyNamed(loadMaintenancePortal, 'MaintenancePortal');
+const CentralHubSystem = lazyNamed(loadCentralHubSystem, 'CentralHubSystem');
+const PharmacyPortal = lazyNamed(loadPharmacyPortal, 'PharmacyPortal');
 
 const EmergencyFirstAidSuite = lazyNamed(() => import('./components/emergency/EmergencyFirstAidSuite'), 'EmergencyFirstAidSuite');
 const EmergencyTurjumanModal = lazyNamed(() => import('./components/emergency/EmergencyTurjumanModal'), 'EmergencyTurjumanModal');
@@ -146,27 +177,155 @@ function resolveRoleFromLocation(): AppRoleId {
   }
 }
 
+const ROLE_ACCENT_MAP: Record<AppRoleId, string> = {
+  launchpad: '#0d9488',
+  patient: '#059669',
+  assistant: '#0891b2',
+  doctor: '#4f46e5',
+  lab: '#7c3aed',
+  receptionist: '#0284c7',
+  pharmacy: '#15803d',
+  maintenance: '#b45309',
+  central_hub: '#0369a1'
+};
+
 export function App() {
   // Current active role across decoupled Vitality-OS sectors (URL-driven)
   const [activeRole, setActiveRoleState] = useState<AppRoleId>(() => resolveRoleFromLocation());
   const [activeDoctorName, setActiveDoctorName] = useState<string>('Dr. Marcus Vance (Cardiologist)');
   const [backendConnected, setBackendConnected] = useState<boolean>(false);
 
-  const setActiveRole = (role: AppRoleId) => {
-    setActiveRoleState(role);
-    if (typeof window !== 'undefined') {
+  const mainRef = useRef<HTMLElement | null>(null);
+  const pendingTabAnimationRef = useRef(false);
+  const navSeqRef = useRef(0);
+  const cardCleanupTimerRef = useRef<number | null>(null);
+
+  const switchRoleWithTransition = (role: AppRoleId, pushHistory = true) => {
+    if (role === activeRole) return;
+    pendingTabAnimationRef.current = true;
+    const seq = ++navSeqRef.current;
+
+    if (pushHistory && typeof window !== 'undefined') {
       const targetPath = ROLE_PATH_MAP[role] || '/';
       if (window.location.pathname !== targetPath) {
         window.history.pushState({ role }, '', targetPath);
       }
     }
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const docWithVt = document as Document & {
+      startViewTransition?: (cb: () => void | Promise<void>) => { finished: Promise<void> };
+    };
+
+    if (prefersReducedMotion || typeof docWithVt.startViewTransition !== 'function') {
+      setActiveRoleState(role);
+      return;
+    }
+
+    if (loadedRoleChunks.has(role)) {
+      docWithVt.startViewTransition(() => {
+        if (seq !== navSeqRef.current) return;
+        flushSync(() => {
+          setActiveRoleState(role);
+        });
+      });
+    } else {
+      docWithVt.startViewTransition(async () => {
+        await preloadRoleChunk(role);
+        if (seq !== navSeqRef.current) return;
+        flushSync(() => {
+          setActiveRoleState(role);
+        });
+      });
+    }
   };
 
+  const setActiveRole = (role: AppRoleId) => {
+    switchRoleWithTransition(role, true);
+  };
+
+  const switchRoleRef = useRef(switchRoleWithTransition);
+  switchRoleRef.current = switchRoleWithTransition;
+
   useEffect(() => {
-    const onPopState = () => setActiveRoleState(resolveRoleFromLocation());
+    const onPopState = () => switchRoleRef.current(resolveRoleFromLocation(), false);
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  // Preload lazy portal chunks on idle so View Transitions render synchronously without Suspense flash
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      (Object.keys(ROLE_LOADERS) as AppRoleId[]).forEach(role => {
+        preloadRoleChunk(role);
+      });
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  // Stagger card entrances ONLY when the active tab changes
+  useLayoutEffect(() => {
+    if (!pendingTabAnimationRef.current) return;
+    pendingTabAnimationRef.current = false;
+
+    const mainEl = mainRef.current;
+    if (!mainEl) return;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return;
+
+    if (cardCleanupTimerRef.current !== null) {
+      window.clearTimeout(cardCleanupTimerRef.current);
+      cardCleanupTimerRef.current = null;
+    }
+
+    mainEl.querySelectorAll<HTMLElement>('.vt-card-enter').forEach(el => {
+      el.classList.remove('vt-card-enter');
+      el.style.removeProperty('--vt-delay');
+    });
+
+    const rawCandidates = Array.from(
+      mainEl.querySelectorAll<HTMLElement>('.rounded-2xl, .rounded-3xl, .glass-card, .glass-card-dark')
+    ).filter(el => {
+      if (el.hasAttribute('data-vt-shell') || el.closest('[data-vt-ignore="true"]')) return false;
+      const tag = el.tagName;
+      if (tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') {
+        return false;
+      }
+      const rect = el.getBoundingClientRect();
+      return rect.width >= 120 && rect.height >= 64;
+    });
+
+    const leafCards: HTMLElement[] = [];
+    for (const el of rawCandidates) {
+      const childCardCount = rawCandidates.reduce(
+        (count, other) => (other !== el && el.contains(other) ? count + 1 : count),
+        0
+      );
+      if (childCardCount >= 2) continue;
+      if (leafCards.some(parent => parent.contains(el))) continue;
+      leafCards.push(el);
+    }
+
+    leafCards.forEach((card, index) => {
+      const delay = Math.min(index * 0.05, 0.2);
+      card.style.setProperty('--vt-delay', `${delay.toFixed(2)}s`);
+      card.classList.add('vt-card-enter');
+    });
+
+    cardCleanupTimerRef.current = window.setTimeout(() => {
+      leafCards.forEach(card => {
+        card.classList.remove('vt-card-enter');
+        card.style.removeProperty('--vt-delay');
+      });
+      cardCleanupTimerRef.current = null;
+    }, 950);
+  }, [activeRole]);
 
   // Master Data State (Local SQLite Primary + LocalStorage Fallback)
   const [patients, setPatients] = useState<PatientRecord[]>(() => 
@@ -742,7 +901,10 @@ export function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#0b0f17] text-slate-100 flex flex-col font-['Plus_Jakarta_Sans',sans-serif]">
+    <div
+      className="vitality-shell min-h-screen bg-[#0b0f17] text-slate-100 flex flex-col font-['Plus_Jakarta_Sans',sans-serif]"
+      style={{ '--a': ROLE_ACCENT_MAP[activeRole] } as React.CSSProperties}
+    >
       {/* App Sidebar 2 Block (Fixed on left) */}
       <AppSidebar
         currentRole={activeRole}
@@ -763,21 +925,18 @@ export function App() {
       )}
 
       {/* Top Clinical Integrity & Hospital Navigation Ribbon */}
-      <div className="pl-20 pr-4 sm:pl-20 sm:pr-6 bg-slate-950/95 backdrop-blur border-b border-slate-800/80 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300 z-30 relative">
-        <div className="flex items-center gap-2.5 flex-wrap">
+      <div className="vt-top-ribbon pl-4 pr-4 md:pl-20 md:pr-6 bg-slate-950/95 backdrop-blur border-b border-slate-800/80 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300 z-30 relative">
+        <div className="flex items-center gap-2 min-w-0 max-w-full">
           <button
             type="button"
             onClick={() => setActiveRole('launchpad')}
-            className="px-2.5 py-1 rounded-lg bg-teal-500/15 border border-teal-400/30 text-teal-300 font-black text-xs tracking-tight hover:bg-teal-500/25 transition"
+            className="vt-brand-pill px-2.5 py-1 rounded-lg border font-black text-xs tracking-tight hover:opacity-90 transition shrink-0 flex items-center gap-1.5"
           >
-            Vitality-OS
-          </button>
-          <span className="font-extrabold text-white text-xs sm:text-sm tracking-tight flex items-center gap-1.5">
             <span className={`w-2 h-2 rounded-full ${backendConnected ? 'bg-emerald-400' : 'bg-amber-400'}`} />
-            <span className="hidden sm:inline">Dhaka Central Medical College</span>
-          </span>
+            <span>Vitality-OS</span>
+          </button>
 
-          {/* Judge Instant Role Switcher Pills */}
+          {/* Instant Role Switcher Pills */}
           <div className="flex items-center gap-1 bg-slate-900/90 border border-slate-800 rounded-xl p-1 overflow-x-auto max-w-full">
             {navRolePills.map(pill => {
               const isCurrent = activeRole === pill.id;
@@ -786,9 +945,14 @@ export function App() {
                   key={pill.id}
                   type="button"
                   onClick={() => setActiveRole(pill.id)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition shrink-0 ${
+                  onMouseEnter={() => preloadRoleChunk(pill.id)}
+                  onFocus={() => preloadRoleChunk(pill.id)}
+                  data-nav-tab={pill.id}
+                  data-active={isCurrent ? 'true' : 'false'}
+                  style={isCurrent ? { backgroundColor: ROLE_ACCENT_MAP[pill.id] } : undefined}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors shrink-0 ${
                     isCurrent
-                      ? 'bg-teal-500 text-slate-950 font-black shadow-sm'
+                      ? 'vt-active-tab text-white font-black shadow-sm'
                       : 'text-slate-400 hover:text-white hover:bg-slate-800'
                   }`}
                 >
@@ -799,7 +963,7 @@ export function App() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-1.5 flex-wrap">
           <button
             type="button"
             onClick={() => setIsTransferModalOpen(true)}
@@ -827,7 +991,7 @@ export function App() {
             href={`/patient-portal-app/index.html?mrin=${encodeURIComponent(activePatient.mrin)}`}
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-[11px] transition shadow-sm bg-emerald-950/60 hover:bg-emerald-900/80 border border-emerald-500/40 text-emerald-300"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl font-bold text-[11px] transition shadow-sm bg-emerald-950/60 hover:bg-emerald-900/80 border border-emerald-500/40 text-emerald-300"
             title="Open Vitality Care Patient App"
           >
             <Smartphone className="w-3.5 h-3.5 text-emerald-400" />
@@ -839,16 +1003,16 @@ export function App() {
 
           <button
             onClick={() => setIsEmergencySuiteOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/80 border border-rose-500/40 text-rose-300 font-bold text-[11px] transition shadow-sm"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/80 border border-rose-500/40 text-rose-300 font-bold text-[11px] transition shadow-sm"
           >
-            <Heart className="w-3.5 h-3.5 text-rose-400 animate-pulse" />
+            <Heart className="w-3.5 h-3.5 text-rose-400" />
             <span>999</span>
           </button>
         </div>
       </div>
 
       {/* Main View Router */}
-      <main className="flex-1 w-full pl-16">
+      <main ref={mainRef} className="vt-page flex-1 w-full md:pl-16">
         <Suspense
           fallback={
             <div className="min-h-[60vh] flex items-center justify-center text-xs font-bold text-slate-400">
@@ -990,7 +1154,7 @@ export function App() {
             </div>
 
             {/* Embedded Patient Preview */}
-            <div className="rounded-3xl border border-slate-800 shadow-2xl overflow-hidden bg-slate-950">
+            <div data-vt-shell="true" className="rounded-3xl border border-slate-800 shadow-2xl overflow-hidden bg-slate-950">
               <div className="p-3.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-xs text-slate-300 font-bold">
                 <span className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-emerald-400" />
@@ -1288,8 +1452,6 @@ export function App() {
         )}
       </Suspense>
 
-      {/* Global Quick Floating Language Switcher */}
-      <LanguageSwitcher variant="floating" />
       <DataTransferModal
         isOpen={isTransferModalOpen}
         onClose={() => setIsTransferModalOpen(false)}

@@ -22,7 +22,6 @@ import { HospitalPaymentModal, PaymentItem } from '../common/HospitalPaymentModa
 import { LabOrderItem, HospitalBed } from '../../data/hospitalStore';
 import { fetchPatientWithPrescriptions } from '../../services/hospitalApi';
 import BorderGlow from '../reactbits/BorderGlow';
-import Dock from '../reactbits/Dock';
 import { SectorAccessGate, SectorStaffProfile, useSectorAuth } from '../common/SectorAccessGate';
 import { showToast } from '../common/AppToast';
 
@@ -502,7 +501,7 @@ export function ReceptionistPortal({
   }
 
   return (
-    <div className="min-h-screen bg-[#F4F8FA] text-slate-800 p-4 md:p-8 pb-28 transition-colors">
+    <div className="min-h-screen bg-[#F4F8FA] text-slate-800 p-4 md:p-6 pb-12 transition-colors">
       {/* Sleek React Bits Station Header */}
       <div className="max-w-7xl mx-auto mb-6">
         <BorderGlow backgroundColor="#0b1120" glowColor="185 80 48" borderRadius={20} glowIntensity={0.6} className="p-4 sm:p-5 text-slate-100">
@@ -1692,22 +1691,6 @@ export function ReceptionistPortal({
           </div>
         </div>
       )}
-
-      <Dock
-        style={{ position: 'fixed', bottom: 14, left: 'calc(50% + 32px)' }}
-        baseItemSize={42}
-        magnification={58}
-        panelHeight={54}
-        items={[
-          { icon: <UserPlus className="w-5 h-5 text-cyan-400" />, label: 'Intake & Rx Search', active: activeTab === 'registration', badge: patients.length, onClick: () => setActiveTab('registration') },
-          { icon: <DollarSign className="w-5 h-5 text-emerald-400" />, label: 'Cashier Deposits', active: activeTab === 'cashier', badge: deposits.length, onClick: () => setActiveTab('cashier') },
-          { icon: <Ticket className="w-5 h-5 text-sky-400" />, label: 'Visitor Passes', active: activeTab === 'visitors', onClick: () => setActiveTab('visitors') },
-          { icon: <Stethoscope className="w-5 h-5 text-indigo-400" />, label: 'Doctor Roster', active: activeTab === 'doctors', onClick: () => setActiveTab('doctors') },
-          { icon: <Ambulance className="w-5 h-5 text-rose-400" />, label: 'ER Ambulance Bay', active: activeTab === 'emergency', onClick: () => setActiveTab('emergency') },
-          { separator: true },
-          { icon: <Lock className="w-5 h-5 text-rose-300" />, label: 'Lock Desk', onClick: lock }
-        ]}
-      />
     </div>
   );
 }
