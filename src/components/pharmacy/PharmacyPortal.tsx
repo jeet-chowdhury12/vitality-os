@@ -14,7 +14,9 @@ import {
 import { PatientRecord } from '../../data/patientsDatabase';
 import { printPharmacyBill } from '../../utils/printUtils';
 import { PrescriptionVisionModal } from '../common/PrescriptionVisionModal';
+import ShapeGrid from '../reactbits/ShapeGrid';
 import BorderGlow from '../reactbits/BorderGlow';
+import Dock from '../reactbits/Dock';
 import { SectorAccessGate, SectorStaffProfile, useSectorAuth } from '../common/SectorAccessGate';
 import { showToast } from '../common/AppToast';
 
@@ -285,7 +287,11 @@ export function PharmacyPortal({
   }
 
   return (
-    <div className="min-h-screen bg-[#F2FBF7] text-slate-800 p-4 md:p-6 pb-12 transition-colors relative">
+    <div className="min-h-screen bg-[#F2FBF7] text-slate-800 p-4 md:p-8 pb-28 transition-colors relative overflow-hidden">
+      {/* Background React Bits: ShapeGrid */}
+      <div data-vt-ignore="true" className="fixed inset-0 pointer-events-none opacity-35 z-0">
+        <ShapeGrid shape="tile" speed={0.4} lineColor="#a7f3d0" hoverColor="#059669" />
+      </div>
       <div className="relative z-10">
       {/* Top Header */}
       <div className="max-w-7xl mx-auto mb-6">
@@ -999,6 +1005,25 @@ export function PharmacyPortal({
           }}
         />
       )}
+      </div>
+
+      <div data-vt-ignore="true">
+        <Dock
+          className="dock-portal-fixed"
+          baseItemSize={42}
+          magnification={58}
+          panelHeight={54}
+          items={[
+            { icon: <ShoppingCart className="w-5 h-5 text-emerald-400" />, label: 'Retail POS Counter', active: activeTab === 'pos', onClick: () => setActiveTab('pos') },
+            { icon: <Pill className="w-5 h-5 text-teal-400" />, label: 'Rx Dispenser', active: activeTab === 'dispenser', onClick: () => setActiveTab('dispenser') },
+            { icon: <AlertTriangle className="w-5 h-5 text-rose-400" />, label: 'STAT Ward Orders', active: activeTab === 'stat', badge: statRequests.filter(s => s.status === 'pending').length || undefined, onClick: () => setActiveTab('stat') },
+            { icon: <Package className="w-5 h-5 text-sky-400" />, label: 'Stock Inventory', active: activeTab === 'inventory', onClick: () => setActiveTab('inventory') },
+            { icon: <ShieldAlert className="w-5 h-5 text-amber-400" />, label: 'Narcotics Vault', active: activeTab === 'narcotics', onClick: () => setActiveTab('narcotics') },
+            { icon: <Snowflake className="w-5 h-5 text-cyan-400" />, label: 'Cold Chain', active: activeTab === 'coldchain', onClick: () => setActiveTab('coldchain') },
+            { separator: true },
+            { icon: <Lock className="w-5 h-5 text-rose-300" />, label: 'Lock Vault', onClick: lock }
+          ]}
+        />
       </div>
     </div>
   );

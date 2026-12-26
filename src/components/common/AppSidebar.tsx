@@ -3,7 +3,7 @@ import {
   Stethoscope, UserPlus, ClipboardList, FlaskConical, 
   Activity, LayoutGrid, Database, Smartphone, Bell, 
   Settings, ShieldAlert, ChevronRight, LogOut, CheckCircle2,
-  Download, Pill, LogIn, User, Globe
+  Download, Pill, LogIn, User, Globe, Maximize2, Minimize2
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -22,6 +22,8 @@ interface AppSidebarProps {
   currentRole: AppRoleId;
   onSelectRole: (role: AppRoleId) => void;
   unreadCount?: number;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
   onOpenNotifications?: () => void;
   onOpenCommandMenu?: () => void;
   onOpenPwaInstall?: () => void;
@@ -32,6 +34,8 @@ export function AppSidebar({
   currentRole,
   onSelectRole,
   unreadCount = 0,
+  isFullscreen = false,
+  onToggleFullscreen,
   onOpenNotifications,
   onOpenCommandMenu,
   onOpenPwaInstall,
@@ -193,6 +197,23 @@ export function AppSidebar({
 
       {/* Bottom Utility Actions */}
       <div className="flex flex-col items-center space-y-3 w-full px-2">
+        {/* Fullscreen Mode Toggle */}
+        {onToggleFullscreen && (
+          <button
+            type="button"
+            onClick={onToggleFullscreen}
+            title={isFullscreen ? 'Exit Full Screen (Esc)' : 'Enter Full Screen Presentation Mode'}
+            aria-label={isFullscreen ? 'Exit Full Screen' : 'Enter Full Screen'}
+            className={`w-10 h-10 rounded-xl flex items-center justify-center border transition-colors ${
+              isFullscreen
+                ? 'bg-teal-600 text-white border-teal-400 shadow-sm'
+                : 'bg-slate-800/70 hover:bg-teal-900/40 text-slate-400 hover:text-teal-300 border-slate-700/50'
+            }`}
+          >
+            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
+        )}
+
         {/* Browser Extension / PWA Install */}
         <button
           onClick={onOpenPwaInstall}

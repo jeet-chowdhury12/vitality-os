@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, Suspense } from 'react';
 import { flushSync } from 'react-dom';
 import {
-  ShieldCheck, Heart, Smartphone, ExternalLink, Database
+  ShieldCheck, Heart, Smartphone, ExternalLink, Database, Maximize2, Minimize2
 } from 'lucide-react';
 import { AppSidebar, AppRoleId } from './components/common/AppSidebar';
 import { CommandMenu } from './components/common/CommandMenu';
@@ -194,6 +194,30 @@ export function App() {
   const [activeRole, setActiveRoleState] = useState<AppRoleId>(() => resolveRoleFromLocation());
   const [activeDoctorName, setActiveDoctorName] = useState<string>('Dr. Marcus Vance (Cardiologist)');
   const [backendConnected, setBackendConnected] = useState<boolean>(false);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(() =>
+    typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
+  );
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
+
+  const handleToggleFullscreen = async () => {
+    if (typeof document === 'undefined') return;
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Fullscreen request may be blocked if user gesture is lost or unsupported
+    }
+  };
 
   const mainRef = useRef<HTMLElement | null>(null);
   const pendingTabAnimationRef = useRef(false);
@@ -910,6 +934,8 @@ export function App() {
         currentRole={activeRole}
         onSelectRole={role => setActiveRole(role)}
         unreadCount={unreadNotifCount}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={handleToggleFullscreen}
         onOpenNotifications={() => setIsNotificationsOpen(true)}
         onOpenCommandMenu={() => setIsCommandMenuOpen(true)}
         onOpenPwaInstall={() => setIsPwaModalOpen(true)}
@@ -1000,6 +1026,21 @@ export function App() {
           </a>
 
           <LanguageSwitcher variant="ribbon" />
+
+          <button
+            type="button"
+            onClick={handleToggleFullscreen}
+            title={isFullscreen ? 'Exit Full Screen (Esc)' : 'Go Full Screen'}
+            aria-label={isFullscreen ? 'Exit Full Screen' : 'Go Full Screen'}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl font-bold text-[11px] border transition shadow-sm ${
+              isFullscreen
+                ? 'bg-teal-600 text-white border-teal-400'
+                : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-200 hover:text-white'
+            }`}
+          >
+            {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            <span>{isFullscreen ? 'Exit Full' : 'Full Screen'}</span>
+          </button>
 
           <button
             onClick={() => setIsEmergencySuiteOpen(true)}

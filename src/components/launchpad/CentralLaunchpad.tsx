@@ -20,9 +20,13 @@ import {
   ArrowRight,
   HeartHandshake,
   Download,
-  ExternalLink
+  ExternalLink,
+  Ambulance,
+  LayoutGrid
 } from 'lucide-react';
 import { AppRoleId } from '../common/AppSidebar';
+import ShapeGrid from '../reactbits/ShapeGrid';
+import Dock from '../reactbits/Dock';
 
 interface CentralLaunchpadProps {
   onSelectRole: (role: AppRoleId) => void;
@@ -104,6 +108,7 @@ export function CentralLaunchpad({
       accent: 'from-teal-600 to-cyan-700',
       modules: [
         { label: 'ADT', action: () => launch('receptionist', 'registration') },
+        { label: 'Ambulance Bay', action: () => launch('receptionist', 'emergency') },
         { label: 'Nursing app', action: () => launch('assistant') },
         { label: 'Doctor app', action: () => launch('doctor') },
         { label: 'Ambulatory', action: () => launch('assistant') },
@@ -327,8 +332,12 @@ export function CentralLaunchpad({
   const activeSegmentObj = segments.find(s => s.id === selectedSegment) || segments[0];
 
   return (
-    <div className="min-h-screen bg-[#F7F9F8] text-slate-900 p-4 md:p-8 pb-14">
-      <div className="max-w-7xl mx-auto space-y-8">
+    <div className="min-h-screen bg-[#F7F9F8] text-slate-900 p-4 md:p-8 pb-28 relative overflow-hidden">
+      {/* Background React Bits: ShapeGrid */}
+      <div data-vt-ignore="true" className="fixed inset-0 pointer-events-none opacity-30 z-0">
+        <ShapeGrid shape="hexagon" speed={0.25} lineColor="#99f6e4" hoverColor="#0d9488" />
+      </div>
+      <div className="max-w-7xl mx-auto space-y-8 relative z-10">
         {/* Clean Clinical Hero */}
         <section className="rounded-3xl bg-gradient-to-br from-[#102A3A] via-[#154259] to-[#137974] text-white p-6 md:p-9 shadow-lg relative overflow-hidden">
           <div className="max-w-3xl space-y-3.5">
@@ -371,6 +380,13 @@ export function CentralLaunchpad({
               >
                 <HeartPulse className="w-4 h-4 text-emerald-300" />
                 <span>Open Nurse Ward</span>
+              </button>
+              <button
+                onClick={() => launch('receptionist', 'emergency')}
+                className="px-4 py-2.5 rounded-xl bg-rose-600/90 hover:bg-rose-500 border border-rose-300/40 text-white font-extrabold text-xs flex items-center gap-2 shadow-sm transition"
+              >
+                <Ambulance className="w-4 h-4 text-white" />
+                <span>Ambulance Bay</span>
               </button>
             </div>
           </div>
@@ -539,8 +555,55 @@ export function CentralLaunchpad({
             })}
           </div>
 
-          {/* Clean Pillar Switch Link */}
-          <div className="flex justify-end pt-1">
+          {/* Quick Clinical Links & Pillar Switch */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => launch('receptionist', 'emergency')}
+                className="px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 hover:bg-rose-600 hover:text-white text-xs font-extrabold text-rose-700 flex items-center gap-1.5 transition"
+              >
+                <Ambulance className="w-3.5 h-3.5" />
+                <span>Emergency Ambulance Bay</span>
+              </button>
+              {onOpenAmbulanceRoute && (
+                <button
+                  type="button"
+                  onClick={onOpenAmbulanceRoute}
+                  className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-rose-400 text-xs font-bold text-slate-700 transition"
+                >
+                  Ambulance Dispatch Map
+                </button>
+              )}
+              {onOpenAiScheduler && (
+                <button
+                  type="button"
+                  onClick={onOpenAiScheduler}
+                  className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-teal-400 text-xs font-bold text-slate-700 transition"
+                >
+                  Appointment Scheduler
+                </button>
+              )}
+              {onOpenVirtualConsultation && (
+                <button
+                  type="button"
+                  onClick={onOpenVirtualConsultation}
+                  className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-teal-400 text-xs font-bold text-slate-700 transition"
+                >
+                  Video Consultation
+                </button>
+              )}
+              {onOpenCodeBlue && (
+                <button
+                  type="button"
+                  onClick={onOpenCodeBlue}
+                  className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-rose-400 text-xs font-bold text-rose-700 transition"
+                >
+                  CPR Guide
+                </button>
+              )}
+            </div>
+
             {activePillar === 'clinical' && (
               <button
                 onClick={() => {
@@ -579,6 +642,26 @@ export function CentralLaunchpad({
             )}
           </div>
         </section>
+      </div>
+
+      <div data-vt-ignore="true">
+        <Dock
+          className="dock-portal-fixed"
+          baseItemSize={42}
+          magnification={58}
+          panelHeight={54}
+          items={[
+            { icon: <LayoutGrid className="w-5 h-5 text-teal-400" />, label: 'Vitality-OS Hub', active: true, onClick: () => launch('launchpad') },
+            { icon: <HeartPulse className="w-5 h-5 text-cyan-400" />, label: 'Nurse Ward', onClick: () => launch('assistant') },
+            { icon: <Stethoscope className="w-5 h-5 text-indigo-400" />, label: 'Doctor MD', onClick: () => launch('doctor') },
+            { icon: <FlaskConical className="w-5 h-5 text-violet-400" />, label: 'Smart Lab', onClick: () => launch('lab', 'worklist') },
+            { icon: <Ambulance className="w-5 h-5 text-rose-400" />, label: 'Ambulance Bay', onClick: () => launch('receptionist', 'emergency') },
+            { icon: <Pill className="w-5 h-5 text-emerald-400" />, label: 'Pharmacy', onClick: () => launch('pharmacy', 'pos') },
+            { icon: <Building2 className="w-5 h-5 text-amber-400" />, label: 'Hospital Ops', onClick: () => launch('maintenance', 'beds') },
+            { separator: true },
+            { icon: <Smartphone className="w-5 h-5 text-teal-300" />, label: 'Vitality Care App', onClick: () => window.open('/patient-portal-app/index.html', '_blank') }
+          ]}
+        />
       </div>
     </div>
   );

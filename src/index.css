@@ -320,6 +320,18 @@
   will-change: transform, opacity;
 }
 
+.dock-portal-fixed {
+  position: fixed !important;
+  bottom: 14px !important;
+  left: 50% !important;
+}
+
+@media (min-width: 768px) {
+  .dock-portal-fixed {
+    left: calc(50% + 32px) !important;
+  }
+}
+
 /* Keep chrome crisp during View Transitions */
 ::view-transition-old(root) {
   animation: none;

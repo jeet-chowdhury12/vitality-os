@@ -21,6 +21,7 @@ import { AmrStewardshipModal } from './AmrStewardshipModal';
 import { PrescriptionVisionModal } from '../common/PrescriptionVisionModal';
 import { MedicineInteractionCheckerModal } from './MedicineInteractionCheckerModal';
 import { DischargeSummaryGeneratorModal } from './DischargeSummaryGeneratorModal';
+import Scanner from '../reactbits/Scanner';
 
 interface DoctorPortalProps {
   patients: PatientRecord[];
@@ -435,7 +436,18 @@ export const DoctorPortal: React.FC<DoctorPortalProps> = ({
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-5 pb-28 relative">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 pb-32 relative">
+      {/* Background React Bits: Scanner */}
+      <div data-vt-ignore="true" className="fixed inset-0 pointer-events-none opacity-35 z-0">
+        <Scanner
+          color1="#0d9488"
+          color2="#38bdf8"
+          color3="#ffffff"
+          speed={0.4}
+          sweepSpeed={0.2}
+          glow={0.5}
+        />
+      </div>
       <div className="relative z-10">
       {/* Floating Doctor Action Toast */}
       {doctorToast && (
@@ -2664,8 +2676,9 @@ export const DoctorPortal: React.FC<DoctorPortalProps> = ({
       </div>
 
       {/* Floating React Bits Clinical Dock */}
+      <div data-vt-ignore="true">
       <Dock
-        style={{ position: 'fixed', bottom: 14, left: 'calc(50% + 32px)' }}
+        className="dock-portal-fixed"
         baseItemSize={44}
         magnification={62}
         panelHeight={58}
@@ -2721,6 +2734,7 @@ export const DoctorPortal: React.FC<DoctorPortalProps> = ({
           }
         ]}
       />
+      </div>
     </div>
   );
 };

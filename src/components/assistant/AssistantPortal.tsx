@@ -15,7 +15,9 @@ import { evaluateChiefComplaintsWithGemini, evaluateChiefComplaintsLocal, Triage
 import { ContactlessVitalsModal } from '../common/ContactlessVitalsModal';
 import { EmergencyTurjumanModal } from '../emergency/EmergencyTurjumanModal';
 import { ClinicSenseModal } from '../triage/ClinicSenseModal';
+import GhostFibers from '../reactbits/GhostFibers';
 import BorderGlow from '../reactbits/BorderGlow';
+import Dock from '../reactbits/Dock';
 import { SectorAccessGate, SectorStaffProfile, useSectorAuth } from '../common/SectorAccessGate';
 import { showToast } from '../common/AppToast';
 
@@ -450,7 +452,11 @@ export function AssistantPortal({
   }
 
   return (
-    <div className="min-h-screen bg-[#F4F9F8] text-slate-800 p-4 md:p-6 pb-12 transition-colors relative">
+    <div className="min-h-screen bg-[#F4F9F8] text-slate-800 p-4 md:p-8 pb-28 transition-colors relative overflow-hidden">
+      {/* Background React Bits: GhostFibers */}
+      <div data-vt-ignore="true" className="fixed inset-0 pointer-events-none opacity-35 z-0">
+        <GhostFibers glowColor="#35B69A" speed={0.4} />
+      </div>
       <div className="relative z-10">
         {/* Top Header */}
       <div className="max-w-7xl mx-auto mb-6">
@@ -1287,6 +1293,22 @@ export function AssistantPortal({
         )}
 
         </div>
+      </div>
+
+      <div data-vt-ignore="true">
+        <Dock
+          className="dock-portal-fixed"
+          baseItemSize={42}
+          magnification={58}
+          panelHeight={54}
+          items={[
+            { icon: <BedDouble className="w-5 h-5 text-teal-400" />, label: 'Smart Ward', active: activeTab === 'ward', badge: criticalBedsCount || undefined, onClick: () => setActiveTab('ward') },
+            { icon: <HeartPulse className="w-5 h-5 text-emerald-400" />, label: 'Vitals & Routing', active: activeTab === 'triage', badge: triageQueue.length, onClick: () => setActiveTab('triage') },
+            { icon: <FileText className="w-5 h-5 text-cyan-400" />, label: 'SBAR Handover', active: activeTab === 'sbar', onClick: () => setActiveTab('sbar') },
+            { separator: true },
+            { icon: <Lock className="w-5 h-5 text-rose-300" />, label: 'Lock Station', onClick: lock }
+          ]}
+        />
       </div>
     </div>
   );

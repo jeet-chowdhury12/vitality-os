@@ -6,7 +6,9 @@ import {
 import { HospitalBed } from '../../data/hospitalStore';
 import { OtSuiteCase, ClinicalIncidentItem } from '../../services/hospitalApi';
 import { PatientRecord } from '../../data/patientsDatabase';
+import GradientBlinds from '../reactbits/GradientBlinds';
 import BorderGlow from '../reactbits/BorderGlow';
+import Dock from '../reactbits/Dock';
 import { SectorAccessGate, SectorStaffProfile, useSectorAuth } from '../common/SectorAccessGate';
 import { showToast } from '../common/AppToast';
 
@@ -286,7 +288,11 @@ export function MaintenancePortal({
   }
 
   return (
-    <div className="min-h-screen bg-[#080c14] text-slate-100 p-4 sm:p-6 pb-12 font-['Plus_Jakarta_Sans',sans-serif] relative">
+    <div className="min-h-screen bg-[#080c14] text-slate-100 p-4 sm:p-6 lg:p-8 pb-32 font-['Plus_Jakarta_Sans',sans-serif] relative overflow-hidden">
+      {/* Background React Bits: GradientBlinds */}
+      <div data-vt-ignore="true" className="fixed inset-0 pointer-events-none opacity-40 z-0">
+        <GradientBlinds gradientColors={['#f59e0b', '#0d9488']} angle={15} blindCount={14} glow={0.45} />
+      </div>
       <div className="relative z-10">
       {/* Sleek BorderGlow Header */}
       <BorderGlow backgroundColor="#0b1120" glowColor="38 90 52" borderRadius={20} glowIntensity={0.6} className="mb-8 p-4 sm:p-5">
@@ -855,6 +861,23 @@ export function MaintenancePortal({
         </div>
       )}
 
+      </div>
+
+      <div data-vt-ignore="true">
+        <Dock
+          className="dock-portal-fixed"
+          baseItemSize={42}
+          magnification={58}
+          panelHeight={54}
+          items={[
+            { icon: <Bed className="w-5 h-5 text-amber-400" />, label: 'Ward Beds', active: activeTab === 'beds', badge: availableBeds, onClick: () => setActiveTab('beds') },
+            { icon: <HeartPulse className="w-5 h-5 text-teal-400" />, label: 'Operation Theatre', active: activeTab === 'ot', badge: otCases.length, onClick: () => setActiveTab('ot') },
+            { icon: <ShieldAlert className="w-5 h-5 text-indigo-400" />, label: 'Incidents', active: activeTab === 'incidents', badge: incidents.filter(i => i.status !== 'Resolved').length || undefined, onClick: () => setActiveTab('incidents') },
+            { icon: <Siren className="w-5 h-5 text-rose-400" />, label: 'Emergency Codes', active: activeTab === 'codes', onClick: () => setActiveTab('codes') },
+            { separator: true },
+            { icon: <Lock className="w-5 h-5 text-rose-300" />, label: 'Lock', onClick: lock }
+          ]}
+        />
       </div>
     </div>
   );

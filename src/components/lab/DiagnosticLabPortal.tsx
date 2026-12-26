@@ -15,7 +15,9 @@ import {
   INITIAL_LEVEY_JENNINGS, INITIAL_PANIC_CALLS, INITIAL_BLOOD_BANK
 } from '../../data/hospitalStore';
 import { PatientRecord } from '../../data/patientsDatabase';
+import DarkVeil from '../reactbits/DarkVeil';
 import BorderGlow from '../reactbits/BorderGlow';
+import Dock from '../reactbits/Dock';
 import { SectorAccessGate, SectorStaffProfile, useSectorAuth } from '../common/SectorAccessGate';
 import { showToast } from '../common/AppToast';
 
@@ -540,7 +542,11 @@ export function DiagnosticLabPortal({
   }
 
   return (
-    <div className="min-h-screen bg-[#F6F5FB] text-slate-800 p-4 md:p-6 pb-12 transition-colors relative">
+    <div className="min-h-screen bg-[#F6F5FB] text-slate-800 p-4 md:p-8 pb-28 transition-colors relative overflow-hidden">
+      <div data-vt-ignore="true" className="fixed inset-0 pointer-events-none opacity-30 z-0">
+        <DarkVeil color="#8B75D7" speed={0.4} />
+      </div>
+
       <div className="relative z-10">
         {/* Header */}
         <div className="max-w-7xl mx-auto mb-6">
@@ -1604,6 +1610,25 @@ export function DiagnosticLabPortal({
             </div>
           </div>
         )}
+      </div>
+
+      <div data-vt-ignore="true">
+        <Dock
+          className="dock-portal-fixed"
+          baseItemSize={42}
+          magnification={58}
+          panelHeight={54}
+          items={[
+            { icon: <FlaskConical className="w-5 h-5 text-violet-400" />, label: 'LIS Worklist', active: activeTab === 'worklist', badge: labOrders.length, onClick: () => setActiveTab('worklist') },
+            { icon: <Truck className="w-5 h-5 text-emerald-400" />, label: 'Home Collection', active: activeTab === 'home_collection', badge: mergedHomeVisits.length, onClick: () => setActiveTab('home_collection') },
+            { icon: <Layers className="w-5 h-5 text-indigo-400" />, label: 'LIMS Batches', active: activeTab === 'lims', onClick: () => setActiveTab('lims') },
+            { icon: <BarChart3 className="w-5 h-5 text-teal-400" />, label: 'QC & Reagents', active: activeTab === 'qc', onClick: () => setActiveTab('qc') },
+            { icon: <Phone className="w-5 h-5 text-rose-400" />, label: 'Panic & Rejections', active: activeTab === 'panic', onClick: () => setActiveTab('panic') },
+            { icon: <Droplet className="w-5 h-5 text-red-400" />, label: 'Blood Bank', active: activeTab === 'bloodbank', onClick: () => setActiveTab('bloodbank') },
+            { separator: true },
+            { icon: <Lock className="w-5 h-5 text-rose-300" />, label: 'Lock Lab', onClick: lock }
+          ]}
+        />
       </div>
     </div>
   );
