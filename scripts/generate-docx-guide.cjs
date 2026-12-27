@@ -160,12 +160,9 @@ const doc = new Document({
 });
 
 Packer.toBuffer(doc).then((buffer) => {
-  const outPath1 = path.join(__dirname, 'Vitality-OS_Team_Guide.docx');
-  const outPath2 = 'C:\\Users\\LenV\\.gemini\\antigravity\\brain\\49a284dc-0a03-4c05-88b0-26c5a46937e1\\Vitality-OS_Team_Guide.docx';
-  
-  fs.writeFileSync(outPath1, buffer);
-  fs.writeFileSync(outPath2, buffer);
-  console.log('Successfully generated Word documents:');
-  console.log('1: ' + outPath1);
-  console.log('2: ' + outPath2);
+  const outPath = path.resolve(__dirname, '..', 'Vitality-OS_Team_Guide.docx');
+
+  fs.writeFileSync(outPath, buffer);
+  console.log('Successfully generated Word document:');
+  console.log(outPath);
 });

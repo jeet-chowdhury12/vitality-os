@@ -28,7 +28,6 @@ export interface ClinicalAnalysisResult {
 }
 
 const LOCAL_STORAGE_KEY = 'valerian_gemini_api_key';
-const DEFAULT_PRESET_KEY = 'AQ.Ab8RN6JiJXPelGXRcnBPyEMaPlgSj5i7aKP7X8Jvc1x1D2Iuyg';
 
 export const getGeminiApiKey = (): string => {
   const envKey = (import.meta as any).env?.VITE_GEMINI_API_KEY;
@@ -41,7 +40,7 @@ export const getGeminiApiKey = (): string => {
   if (envKey && typeof envKey === 'string' && envKey.trim()) {
     return envKey.trim();
   }
-  return DEFAULT_PRESET_KEY;
+  return '';
 };
 
 export const setGeminiApiKey = (key: string): void => {

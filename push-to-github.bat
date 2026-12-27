@@ -1,6 +1,6 @@
 @echo off
 set "PATH=%PATH%;C:\Program Files\Git\cmd;C:\Program Files\Git\bin"
-cd /d "e:\medi-reminder"
+cd /d "%~dp0"
 
 echo ========================================================
 echo   Pushing Vitality-OS to GitHub
